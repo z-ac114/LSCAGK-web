@@ -97,22 +97,6 @@
         letter-spacing: -0.015em; color: var(--on-dark); text-align: center; margin: 0;
       }
       .join-sub { text-align: center; color: var(--on-dark-mute); font-size: 0.92rem; margin: -0.45rem 0 0.5rem; }
-      .field-label { font-size: 0.8rem; font-weight: 600; color: var(--on-dark-mute); margin: 0 0 -0.55rem 0.25rem; letter-spacing: 0.08em; }
-      .pin-cells { display: flex; gap: 0.5rem; justify-content: center; }
-      .pin-cell {
-        width: 2.9rem; height: 3.7rem; text-align: center; padding: 0;
-        border: 1.5px solid var(--hair-dark); border-radius: 14px;
-        background: var(--stage-elev); color: var(--on-dark);
-        font: inherit; font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums;
-        caret-color: var(--v-red);
-        transition: border-color 150ms ease, transform 120ms ease, box-shadow 150ms ease, background 150ms ease;
-      }
-      .pin-cell:focus {
-        outline: none; border-color: var(--v-red);
-        transform: translateY(-2px); box-shadow: 0 6px 18px rgb(212 37 34 / 26%);
-      }
-      .pin-cell.filled { border-color: var(--on-dark-faint); background: var(--stage-elev-2); }
-      @media (max-width: 360px) { .pin-cell { width: 2.4rem; height: 3.1rem; font-size: 1.4rem; } }
       .name-input {
         width: 100%; box-sizing: border-box; padding: 0.85rem 1.05rem;
         border: 1.5px solid var(--hair-dark); border-radius: 14px;
@@ -134,39 +118,8 @@
       .btn.primary { background: var(--v-red); border-color: var(--v-red); color: #fff; box-shadow: 0 5px 18px rgb(212 37 34 / 32%); }
       .btn.primary:hover { background: var(--v-red-deep); }
       .btn.primary:active { transform: scale(0.98); }
-      .play-msg { text-align: center; font-size: 0.92rem; min-height: 1.4em; }
-      .play-msg.err { color: var(--err-dark); }
-      .play-msg.ok { color: var(--ok-dark); }
 
-      /* ===== 大廳（舞台） ===== */
-      .lobby-head { text-align: center; margin: 2rem 0 0.5rem; }
-      .lobby-head .pin {
-        font-family: "Noto Serif TC", serif; font-size: clamp(3.4rem, 18vw, 5.6rem); font-weight: 500;
-        letter-spacing: 0.14em; color: var(--on-dark); line-height: 1.05; font-variant-numeric: tabular-nums;
-        text-shadow: 0 4px 30px rgb(212 37 34 / 28%);
-      }
-      .lobby-head p { color: var(--on-dark-mute); margin: 0.6rem 0 0; font-size: 0.9rem; letter-spacing: 0.3em; }
-      .me-badge {
-        align-self: center; display: inline-flex; align-items: center; gap: 8px;
-        padding: 0.55rem 1.2rem; border-radius: 9999px; margin-top: 1.1rem;
-        background: rgb(212 37 34 / 13%); color: var(--on-dark); font-weight: 700;
-        border: 1px solid rgb(212 37 34 / 45%);
-      }
-      .player-cloud { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 1.6rem; }
-      .chip {
-        padding: 0.42rem 0.95rem; border-radius: 9999px; border: 1px solid var(--hair-dark-soft);
-        background: rgb(255 255 255 / 6%); font-size: 0.92rem; color: var(--on-dark);
-        animation: chipin 260ms ease backwards;
-      }
-      .player-cloud .chip:nth-child(2) { animation-delay: 40ms; }
-      .player-cloud .chip:nth-child(3) { animation-delay: 80ms; }
-      .player-cloud .chip:nth-child(4) { animation-delay: 120ms; }
-      .player-cloud .chip:nth-child(5) { animation-delay: 160ms; }
-      .player-cloud .chip:nth-child(6) { animation-delay: 200ms; }
-      .player-cloud .chip:nth-child(7) { animation-delay: 240ms; }
-      .player-cloud .chip:nth-child(8) { animation-delay: 280ms; }
       @keyframes chipin { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
-      .wait-note { text-align: center; color: var(--on-dark-mute); font-size: 0.9rem; margin: auto 0 1rem; }
       .leave {
         background: none; border: none; color: var(--on-dark-faint); text-decoration: underline;
         text-underline-offset: 3px; font: inherit; font-size: 0.85rem; cursor: pointer;
@@ -185,6 +138,11 @@
       .streak-chip {
         display: inline-flex; align-items: center; gap: 4px; padding: 0.22rem 0.65rem;
         border-radius: 9999px; background: rgb(198 154 58 / 16%); border: 1px solid rgb(198 154 58 / 42%);
+      /* ===== 對戰房／終局 kicker ===== */
+      .lobby-kicker {
+        text-align: center; margin: 1.6rem 0 0.4rem;
+        font-size: 0.8rem; font-weight: 700; letter-spacing: 0.22em; color: var(--v-red);
+      }
         color: var(--gold); font-size: 0.8rem; font-weight: 700; white-space: nowrap;
         animation: chipin 260ms ease;
       }
@@ -235,17 +193,6 @@
       .submitted {
         margin: auto 0; text-align: center; display: flex; flex-direction: column; gap: 0.6rem; align-items: center;
       }
-      /* ===== 每題開始前的 3·2·1 倒數 ===== */
-      .cd-wrap { margin: auto 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
-      .cd-kicker { color: var(--on-dark-mute); font-size: 0.95rem; letter-spacing: 0.28em; margin: 0; }
-      .cd-num {
-        font-family: "Noto Serif TC", serif; font-weight: 500; font-size: clamp(5rem, 30vw, 8rem);
-        line-height: 1; color: var(--on-dark); font-variant-numeric: tabular-nums;
-        text-shadow: 0 4px 34px rgb(212 37 34 / 30%);
-      }
-      .cd-num.cd-pop { animation: cdpop 900ms cubic-bezier(0.22, 0.9, 0.36, 1); }
-      @keyframes cdpop { 0% { transform: scale(1.35); opacity: 0.25; } 45% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-      .cd-sub { color: var(--on-dark-mute); margin: 0; letter-spacing: 0.4em; font-size: 0.9rem; }
       .submitted .big { font-family: "Noto Serif TC", serif; font-size: 1.75rem; font-weight: 500; color: var(--on-dark); }
       .submitted p { color: var(--on-dark-mute); margin: 0; font-size: 0.94rem; }
       .submitted .pick {
@@ -326,7 +273,7 @@
       .q-text:focus, .verdict:focus, .board-title:focus { outline: none; }
 
       @media (prefers-reduced-motion: reduce) {
-        .view-anim, .player-cloud .chip, .board-row, .verdict .v-big, .ans-btn, .v-streak, .streak-chip, .cd-num, .play-glow-a, .play-glow-b,
+        .view-anim, .board-row, .verdict .v-big, .ans-btn, .v-streak, .streak-chip, .play-glow-a, .play-glow-b,
         .pod .p-block, .shake { animation: none !important; transition: none !important; }
         .timer-fill, .rv-opt .bar { transition: none !important; }
         .timer-fill.low { animation: none !important; }
@@ -376,565 +323,639 @@
       .pod.p3 .p-block { height: 44px; background: #b08d57; color: #1f1e1b; font-size: 1.1rem; }
       .end-note { text-align: center; color: var(--on-dark-mute); font-size: 0.92rem; margin: auto 0 1rem; }
       .conn { text-align: center; color: var(--on-dark-mute); font-size: 0.78rem; padding: 0.4rem 0 0; }
+
+      /* ===== 1v1–4 對戰：版面與迷你排行榜 ===== */
+      .duel-grid { display: grid; grid-template-columns: 1fr; gap: 1.1rem; align-items: start; }
+      @media (min-width: 768px) {
+        .duel-grid.lb-on { grid-template-columns: minmax(0, 1fr) 220px; }
+      }
+      .lb {
+        border: 1px solid var(--hair-dark); border-radius: 14px; background: var(--stage-elev);
+        padding: 0.7rem 0.8rem; box-sizing: border-box;
+      }
+      .lb-title { margin: 0 0 0.5rem; font-size: 0.72rem; letter-spacing: 0.14em; color: var(--on-dark-mute); font-weight: 700; }
+      .lb-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.2rem; border-top: 1px solid var(--hair-dark-soft); font-size: 0.88rem; }
+      .lb-row:first-of-type { border-top: 0; }
+      .lb-rank { width: 1.35rem; text-align: center; color: var(--on-dark-mute); font-variant-numeric: tabular-nums; font-weight: 700; flex-shrink: 0; }
+      .lb-row:first-of-type .lb-rank { color: var(--gold); }
+      .lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-dark); }
+      .lb-me { color: var(--v-red); font-weight: 700; }
+      .lb-pts { color: var(--on-dark); font-variant-numeric: tabular-nums; font-weight: 700; }
+      .lb-meta { display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
+      .lb-done { color: var(--on-dark-mute); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+      .lb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hair-dark); flex-shrink: 0; }
+      .lb-dot.on { background: var(--ok-dark); animation: lbdot 1.2s ease infinite alternate; }
+      @keyframes lbdot { from { opacity: 0.5; } to { opacity: 1; } }
+      .lb-combo { color: var(--gold); font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .lb-row.me-row { background: rgb(212 37 34 / 8%); border-radius: 8px; }
+      /* 手機：排行榜橫向置頂 */
+      @media (max-width: 767px) {
+        .duel-grid.lb-on { display: block; }
+        .lb { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; align-items: center; padding: 0.55rem 0.7rem; }
+        .lb-title { display: none; }
+        .lb-row { border-top: 0; padding: 0.1rem 0; flex: 1 1 46%; font-size: 0.8rem; }
+        .lb-rank { width: auto; }
+        .lb-name { max-width: 5.5rem; }
+      }
+      .seed-row { display: flex; gap: 0.5rem; }
+      .seed-row input { flex: 1; min-width: 0; }
+      .rand-seed {
+        border: 1px solid var(--hair-dark); border-radius: 10px; background: var(--stage-elev-2);
+        color: var(--on-dark-mute); cursor: pointer; font: inherit; padding: 0 0.7rem; flex-shrink: 0;
+      }
+      .rand-seed:hover { color: var(--on-dark); }
+      .settings-row { display: flex; gap: 0.6rem; }
+      .settings-row label { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: var(--on-dark-mute); }
+      .settings-row input {
+        width: 100%; box-sizing: border-box; padding: 0.6rem 0.7rem; border: 1.5px solid var(--hair-dark);
+        border-radius: 10px; background: var(--stage-elev); color: var(--on-dark); font: inherit; font-size: 1rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .wait-box { text-align: center; padding: 1.6rem 0 1rem; }
+      .wait-code { font-family: "Noto Serif TC", serif; font-size: 2.2rem; letter-spacing: 0.12em; color: var(--on-dark); margin: 0.4rem 0 0; }
+      .wait-sub { color: var(--on-dark-mute); font-size: 0.85rem; margin: 0.5rem 0 0; }
+      .wait-players { margin: 1.1rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
+      .wait-player { border: 1px solid var(--hair-dark); border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.95rem; color: var(--on-dark); display: flex; align-items: center; gap: 0.5rem; }
+      .wait-player.wp-slot { color: var(--on-dark-faint); border-style: dashed; justify-content: center; }
+      .pts-pop { color: var(--ok-dark); font-weight: 700; font-variant-numeric: tabular-nums; }
+      .pick-list { margin: 0.9rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.86rem; }
+      .pick-list li { display: flex; align-items: center; gap: 0.5rem; color: var(--on-dark-mute); }
+      .pick-list .pk-opt { color: var(--on-dark); }
+      .pick-list .pk-pts { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--on-dark); }
+      .pick-list .pk-ok { color: var(--ok-dark); }
+      .pick-list .pk-no { color: var(--err-dark); }
+      .review-item { border: 1px solid var(--hair-dark); border-radius: 12px; padding: 0.7rem 0.85rem; margin: 0 0 0.55rem; background: var(--stage-elev); }
+      .review-item .rq { margin: 0 0 0.35rem; font-size: 0.9rem; color: var(--on-dark); font-weight: 600; }
+      .review-item .rmeta { margin: 0.3rem 0 0; font-size: 0.78rem; color: var(--on-dark-mute); display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; }
+      .winner-banner { text-align: center; font-family: "Noto Serif TC", serif; font-size: 1.9rem; margin: 1.2rem 0 0.2rem; }
+      .winner-banner.win { color: var(--gold); }
+      .winner-banner.lose { color: var(--err-dark); }
+      .winner-banner.tie { color: var(--on-dark); }
+      .standings { margin: 1rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+      .standings li { display: flex; align-items: center; gap: 0.6rem; border: 1px solid var(--hair-dark); border-radius: 10px; padding: 0.55rem 0.8rem; font-size: 0.95rem; color: var(--on-dark); }
+      .standings li:first-child { border-color: var(--gold); }
+      .standings .st-rank { width: 1.4rem; text-align: center; color: var(--on-dark-mute); font-weight: 700; }
+      .standings li:first-child .st-rank { color: var(--gold); }
+      .standings .st-score { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
     </style>
   </head>
   <body>
     <div class="play-wrap">
       <div class="play-glow play-glow-a" aria-hidden="true"></div>
       <div class="play-glow play-glow-b" aria-hidden="true"></div>
-      <div class="play-brand"><strong>LSCAGKT</strong> · 問答競技場</div>
-      <div class="screen" id="app"></div>
-      <div id="srPolite" class="sr-only" aria-live="polite"></div>
-      <div id="srAssertive" class="sr-only" role="alert"></div>
-      <div class="conn" id="conn"></div>
+      <a class="play-brand" href="/competition/"><strong>問答競技場</strong>· 1V1–4 對戰</a>
+      <div id="app" class="screen"></div>
+      <p class="conn" id="conn"></p>
     </div>
+    <p class="sr-only" id="srPolite" aria-live="polite"></p>
+    <p class="sr-only" id="srAssertive" aria-live="assertive"></p>
 
     <script>
       (function () {
         "use strict";
-        var $ = function (id) { return document.getElementById("app"); };
-        var app = $("app");
-        var connEl = document.getElementById("conn");
 
-        var K_PIN = "agkPlayPin", K_ID = "agkPlayId", K_NAME = "agkPlayName";
+        var app = document.getElementById("app");
+        var connEl = document.getElementById("conn");
+        var srPolite = document.getElementById("srPolite");
+        var srAssertive = document.getElementById("srAssertive");
+
+        var K_PIN = "agkDuelPin", K_ID = "agkDuelId", K_NAME = "agkDuelName", K_SEED = "agkDuelSeed";
         function sGet(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }
         function sSet(k, v) { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} }
 
-        var pin = sGet(K_PIN), playerId = sGet(K_ID), myName = sGet(K_NAME);
-        var view = pin && playerId ? "game" : "join";
+        var pin = sGet(K_PIN), playerId = sGet(K_ID), myName = sGet(K_NAME), mySeed = sGet(K_SEED);
         var serverOffset = 0;
-        var answeredIndex = -1;   // 本題已提交（本地即時反饋）
-        var chosen = -1;
-        var streak = 0;           // 連續答對題數（跨題，本頁工作階段內）
-        var bestStreak = 0;
-        var pollBusy = false, answerBusy = false, pollTimer = null, tickTimer = null;
-        var failCount = 0;
+        var answeredIndex = -1, chosen = -1;
+        var pollTimer = null, pollBusy = false, failCount = 0;
+        var lastRenderKey = "";
+        var rafId = 0;
+        var bank = null, bankPromise = null;
+        var LETTERS = ["A", "B", "C", "D", "E", "F"];
 
-        function setView(html, focusView) {
-          app.innerHTML = html;
-          if (app.firstElementChild) {
-            app.firstElementChild.classList.add("view-anim");
-            if (focusView) {
-              var h = app.querySelector("[data-view-focus]");
-              if (h) { h.setAttribute("tabindex", "-1"); try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
-            }
-          }
+        function esc(s) {
+          return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         }
-
-        var srPolite = document.getElementById("srPolite");
-        var srAssertive = document.getElementById("srAssertive");
         function announce(text, assertive) {
           var el = assertive ? srAssertive : srPolite;
           if (!el || !text) return;
           el.textContent = "";
           window.setTimeout(function () { el.textContent = text; }, 30);
         }
+        function setConn(text) { if (connEl) connEl.textContent = text || ""; }
+        function nowMs() { return Date.now() + serverOffset; }
 
-        function esc(s) {
-          return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        function api(op, method, body) {
+          return fetch("/api/duel?op=" + op, {
+            method: method || "GET",
+            headers: body ? { "Content-Type": "application/json" } : undefined,
+            body: body ? JSON.stringify(body) : undefined
+          }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (!res.ok) {
+                var err = new Error(data.error || "請求失敗（" + res.status + "）");
+                err.status = res.status;
+                throw err;
+              }
+              return data;
+            });
+          });
         }
 
+        /* ---------- 題庫 + seed ---------- */
+        function fnv1a(str) {
+          var s = String(str), h = 0x811c9dc5;
+          for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+          return h >>> 0;
+        }
+        function mulberry32(a) {
+          return function () {
+            a |= 0; a = (a + 0x6D2B79F5) | 0;
+            var t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+        function randomSeed() {
+          var words = ["lion", "la Salle", "runner", "scholar", "old boys", "magnolia", "lap300", "quiz", "duel", "stage"];
+          return words[Math.floor(Math.random() * words.length)] + "-" + Math.floor(100 + Math.random() * 900);
+        }
+        function loadBank() {
+          if (bankPromise) return bankPromise;
+          bankPromise = Promise.all([
+            fetch("/competition/guoqing.js", { cache: "no-store" }).then(function (r) {
+              if (!r.ok) throw new Error("無法載入題庫");
+              return r.text();
+            }),
+            fetch("/api/admin?op=bank-override", { cache: "no-store" })
+              .then(function (r) { return r.ok ? r.json() : { rows: [] }; })
+              .catch(function () { return { rows: [] }; })
+          ]).then(function (results) {
+            var lines = results[0].split("\n");
+            var list = [];
+            for (var i = 0; i < lines.length; i++) {
+              var t = lines[i].trim();
+              if (t.indexOf('{"q"') !== 0) continue;
+              try {
+                var obj = JSON.parse(t.replace(/,\s*$/, ""));
+                if (obj && Array.isArray(obj.options) && obj.options.length >= 2) list.push(obj);
+              } catch (e) { /* 跳過壞行 */ }
+            }
+            var overrides = {};
+            ((results[1] && results[1].rows) || []).forEach(function (row) {
+              if (row && !row.deleted && Array.isArray(row.options) && row.options.length) overrides[row.q] = row;
+            });
+            list.forEach(function (item) {
+              var ov = overrides[item.q];
+              if (ov && typeof ov.c === "number" && ov.c < ov.options.length) { item.options = ov.options; item.c = ov.c; }
+            });
+            bank = list;
+            return bank;
+          });
+          return bankPromise;
+        }
+        function seededQuestions(seed, n) {
+          var idx = bank.map(function (_, i) { return i; });
+          var rnd = mulberry32(fnv1a(String(seed).trim().toLowerCase()));
+          for (var i = idx.length - 1; i > 0; i--) {
+            var j = Math.floor(rnd() * (i + 1));
+            var t = idx[i]; idx[i] = idx[j]; idx[j] = t;
+          }
+          return idx.slice(0, n).map(function (i) { return { q: bank[i].q, options: bank[i].options, c: bank[i].c }; });
+        }
+
+        /* ---------- 共用片段 ---------- */
+        function setView(html, focusSel) {
+          app.innerHTML = html;
+          if (app.firstElementChild) app.firstElementChild.classList.add("view-anim");
+          if (focusSel) {
+            var el = app.querySelector(focusSel);
+            if (el) { el.setAttribute("tabindex", "-1"); try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+          }
+        }
+        function boardHtml(board, total) {
+          return (board || []).map(function (b, i) {
+            return '<div class="lb-row' + (b.isMe ? " me-row" : "") + '">' +
+              '<span class="lb-rank">' + (i + 1) + "</span>" +
+              '<span class="lb-name' + (b.isMe ? " lb-me" : "") + '">' + esc(b.name) + (b.isMe ? "（你）" : "") + "</span>" +
+              '<span class="lb-meta">' +
+                (b.streak >= 2 ? '<span class="lb-combo">連×' + b.streak + "</span>" : "") +
+                '<span class="lb-done">' + b.answeredCount + "/" + total + "</span>" +
+                '<span class="lb-dot' + (b.answeredCurrent ? " on" : "") + '" aria-hidden="true"></span>' +
+                '<span class="lb-pts">' + b.score + "</span>" +
+              "</span>" +
+            "</div>";
+          }).join("");
+        }
+        function lbHtml(board, total) {
+          return '<aside class="lb" aria-label="即時排行榜">' +
+            '<p class="lb-title">即時排行</p>' + boardHtml(board, total) + "</aside>";
+        }
         var SHAPES = [
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 L21 19 H3 Z"></path></svg>',
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 L21 12 L12 21 L3 12 Z"></path></svg>',
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg>',
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg>'
         ];
-        var CLS = ["ans-red", "ans-gold", "ans-plum", "ans-green"];
-
-        function api(path, method, body) {
-          return fetch("/api/game/" + path, {
-            method: method || "GET",
-            headers: { "Content-Type": "application/json" },
-            body: body ? JSON.stringify(body) : undefined
-          }).then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (d) {
-              if (!res.ok) throw new Error(d.error || "請求失敗（" + res.status + "）");
-              return d;
-            });
-          });
+        var OPT_CLS = ["ans-red", "ans-gold", "ans-plum", "ans-green"];
+        function optBtns(options, disabled, picked, correct) {
+          return options.map(function (o, i) {
+            var cls = "ans-btn " + (OPT_CLS[i] || "ans-plum");
+            if (picked === i) cls += " picked";
+            if (correct === i) cls += " right";
+            return '<button type="button" class="' + cls + '" data-opt="' + i + '"' + (disabled ? " disabled" : "") + ">" +
+              '<span class="shp" aria-hidden="true">' + SHAPES[i % 4] + "</span>" +
+              '<span class="txt">' + esc(o) + "</span></button>";
+          }).join("");
+        }
+        function dotsHtml(total, index) {
+          var dots = [];
+          for (var di = 0; di < total; di++) {
+            dots.push('<span class="dot' + (di < index ? " done" : di === index ? " cur" : "") + '"></span>');
+          }
+          return '<div class="dots" aria-hidden="true">' + dots.join("") + "</div>";
+        }
+        function streakChip(streak) {
+          if (!streak || streak < 2) return "";
+          return '<span class="streak-chip" title="連擊中">連擊 ×' + streak + "</span>";
         }
 
-        /* ===================== 加入 ===================== */
+        /* ---------- 加入／建立 ---------- */
         function renderJoin(msg, isErr) {
+          stopTimerLoop();
+          var name = esc(sGet(K_NAME));
           setView(
             '<div class="join-box">' +
               '<div class="join-mark"><img src="/assets/agk-icon.png" alt="" width="56" height="56" /></div>' +
               '<h1 class="join-title">問答競技場</h1>' +
-              '<p class="join-sub">輸入主持人螢幕上的遊戲碼加入</p>' +
-              '<p class="field-label" id="pinLabel">遊戲碼</p>' +
-              '<div class="pin-cells" id="pinCells" role="group" aria-labelledby="pinLabel">' +
-                Array.from({ length: 6 }, function (_, i) {
-                  return '<input class="pin-cell" data-i="' + i + '" inputmode="numeric" autocomplete="' + (i === 0 ? "one-time-code" : "off") + '" maxlength="1" aria-label="遊戲碼第 ' + (i + 1) + ' 位，共 6 位" />';
-                }).join("") +
+              '<p class="join-sub">2–4 人實時對戰 · 同一對戰碼 · 同一份題目</p>' +
+              (msg ? '<p class="join-error" role="alert">' + esc(msg) + "</p>" : "") +
+              '<div class="seg" role="tablist">' +
+                '<button type="button" class="seg-btn active" id="segCreate" aria-selected="true">建立對戰</button>' +
+                '<button type="button" class="seg-btn" id="segJoin" aria-selected="false">加入對戰</button>' +
               "</div>" +
-              '<label class="field-label" for="jName" style="margin-top:0.4rem;">你的名字</label>' +
-              '<input class="name-input" id="jName" maxlength="16" placeholder="例如：小明" value="' + esc(myName) + '" />' +
-              '<button class="btn primary" id="jGo" style="min-height:3.2rem; font-size:1.05rem;">加入遊戲</button>' +
-              '<p class="play-msg ' + (isErr ? "err" : "") + '" id="jMsg" role="alert">' + esc(msg || "") + "</p>" +
-            "</div>");
-          var cells = Array.prototype.slice.call(app.querySelectorAll(".pin-cell"));
-          cells.forEach(function (c, i) {
-            c.addEventListener("input", function () {
-              c.value = c.value.replace(/\D/g, "").slice(0, 1);
-              c.classList.toggle("filled", !!c.value);
-              if (c.value && i < 5) cells[i + 1].focus();
-              if (cells.every(function (x) { return x.value; })) document.getElementById("jName").focus();
-            });
-            c.addEventListener("keydown", function (e) {
-              if (e.key === "Backspace" && !c.value && i > 0) { cells[i - 1].focus(); cells[i - 1].value = ""; cells[i - 1].classList.remove("filled"); e.preventDefault(); }
-              if (e.key === "Enter") doJoin();
-            });
-            c.addEventListener("paste", function (e) {
-              e.preventDefault();
-              var digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
-              digits.split("").forEach(function (d, k) { if (cells[k]) { cells[k].value = d; cells[k].classList.add("filled"); } });
-              (cells[Math.min(digits.length, 5)] || cells[5]).focus();
-            });
+              '<form id="createPane" class="join-form">' +
+                '<input class="name-input" id="cName" maxlength="16" placeholder="你的名字" value="' + name + '" aria-label="你的名字" />' +
+                '<div class="seed-row">' +
+                  '<input class="name-input" id="cSeed" maxlength="16" placeholder="對戰碼（自訂，例如 lion-300）" value="' + esc(mySeed || "") + '" aria-label="對戰碼" />' +
+                  '<button type="button" class="rand-seed" id="randSeed" aria-label="隨機對戰碼">隨機</button>' +
+                "</div>" +
+                '<div class="settings-row">' +
+                  '<label>題數<input id="cCount" type="number" min="1" max="50" value="10" inputmode="numeric" /></label>' +
+                  '<label>秒／題<input id="cSpq" type="number" min="3" max="30" value="5" inputmode="numeric" /></label>' +
+                "</div>" +
+                '<button type="submit" class="btn primary btn-block">建立並等待</button>' +
+                '<p class="form-err" id="cMsg" role="alert"></p>' +
+              "</form>" +
+              '<form id="joinPane" class="join-form hidden">' +
+                '<input class="name-input" id="jName" maxlength="16" placeholder="你的名字" value="' + name + '" aria-label="你的名字" />' +
+                '<input class="name-input" id="jSeed" maxlength="16" placeholder="對方的對戰碼" aria-label="對戰碼" />' +
+                '<button type="submit" class="btn primary btn-block">加入</button>' +
+                '<p class="form-err" id="jMsg" role="alert"></p>' +
+              "</form>" +
+              '<p class="join-foot"><a class="leave" href="/competition/">返回競賽模擬</a></p>' +
+            "</div>", "#cName");
+          document.getElementById("segCreate").addEventListener("click", function () { seg(true); });
+          document.getElementById("segJoin").addEventListener("click", function () { seg(false); });
+          function seg(create) {
+            document.getElementById("segCreate").classList.toggle("active", create);
+            document.getElementById("segJoin").classList.toggle("active", !create);
+            document.getElementById("segCreate").setAttribute("aria-selected", String(create));
+            document.getElementById("segJoin").setAttribute("aria-selected", String(!create));
+            document.getElementById("createPane").classList.toggle("hidden", !create);
+            document.getElementById("joinPane").classList.toggle("hidden", create);
+            if (msg && !isErr) return;
+          }
+          document.getElementById("randSeed").addEventListener("click", function () {
+            document.getElementById("cSeed").value = randomSeed();
           });
-          document.getElementById("jGo").addEventListener("click", doJoin);
-          document.getElementById("jName").addEventListener("keydown", function (e) { if (e.key === "Enter") doJoin(); });
-          if (!pin) cells[0].focus();
+          document.getElementById("createPane").addEventListener("submit", function (e) {
+            e.preventDefault();
+            doCreate();
+          });
+          document.getElementById("joinPane").addEventListener("submit", function (e) {
+            e.preventDefault();
+            doJoin();
+          });
+          if (isErr && msg) announce(msg, true);
         }
 
-        function pinFromCells() {
-          return app.querySelectorAll(".pin-cell") ? Array.prototype.map.call(app.querySelectorAll(".pin-cell"), function (c) { return c.value; }).join("") : "";
-        }
-        function joinError(msg, target) {
-          var msgEl = document.getElementById("jMsg");
-          msgEl.textContent = msg; msgEl.className = "play-msg err";
-          var el = target === "name" ? document.getElementById("jName") : document.getElementById("pinCells");
-          if (el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+        function doCreate() {
+          var name = document.getElementById("cName").value.trim();
+          var seed = document.getElementById("cSeed").value.trim();
+          var count = parseInt(document.getElementById("cCount").value, 10) || 10;
+          var spq = parseInt(document.getElementById("cSpq").value, 10) || 5;
+          var msgEl = document.getElementById("cMsg");
+          msgEl.textContent = "";
+          if (!name) { msgEl.textContent = "請輸入名字。"; return; }
+          if (seed.length < 3 || seed.length > 16) { msgEl.textContent = "對戰碼須為 3–16 字元。"; return; }
+          count = Math.max(1, Math.min(50, count));
+          spq = Math.max(3, Math.min(30, spq));
+          var btn = this && this.querySelector ? null : null;
+          msgEl.textContent = "準備題目…";
+          loadBank().then(function () {
+            if (bank.length < count) throw new Error("題庫題數不足。");
+            var questions = seededQuestions(seed, count);
+            return api("create", "POST", { seed: seed, name: name, count: count, spq: spq, questions: questions });
+          }).then(function (d) {
+            sSet(K_PIN, d.pin); sSet(K_ID, d.playerId); sSet(K_NAME, name); sSet(K_SEED, seed);
+            pin = d.pin; playerId = d.playerId; myName = name; mySeed = seed;
+            answeredIndex = -1; chosen = -1; lastRenderKey = "";
+            startPolling();
+          }).catch(function (err) {
+            msgEl.textContent = err.message || "建立失敗。";
+            announce(msgEl.textContent, true);
+          });
         }
 
         function doJoin() {
-          if (answerBusy) return;
-          var p = pinFromCells();
-          var n = document.getElementById("jName").value.trim();
-          if (p.length !== 6) { joinError("請輸入完整 6 位遊戲碼。", "pin"); return; }
-          if (!n) { joinError("請輸入名字。", "name"); return; }
-          answerBusy = true;
-          var goBtn = document.getElementById("jGo");
-          if (goBtn) goBtn.disabled = true;
+          var name = document.getElementById("jName").value.trim();
+          var seed = document.getElementById("jSeed").value.trim();
           var msgEl = document.getElementById("jMsg");
-          msgEl.textContent = "加入中…"; msgEl.className = "play-msg";
-          api("join", "POST", { pin: p, name: n })
-            .then(function (d) {
-              pin = p; playerId = d.playerId; myName = n;
-              sSet(K_PIN, pin); sSet(K_ID, playerId); sSet(K_NAME, myName);
-              view = "game";
-              renderKey = "";
-              renderWait("已加入，等待主持人開始…");
-              startPolling();
-            })
-            .catch(function (err) {
-              joinError(err.message || "加入失敗。", /遊戲碼/.test(err.message || "") ? "pin" : "name");
-            })
-            .finally(function () {
-              answerBusy = false;
-              if (goBtn) goBtn.disabled = false;
-            });
+          msgEl.textContent = "";
+          if (!name) { msgEl.textContent = "請輸入名字。"; return; }
+          if (!seed) { msgEl.textContent = "請輸入對戰碼。"; return; }
+          api("join", "POST", { seed: seed, name: name }).then(function (d) {
+            sSet(K_PIN, d.pin); sSet(K_ID, d.playerId); sSet(K_NAME, name); sSet(K_SEED, seed);
+            pin = d.pin; playerId = d.playerId; myName = name; mySeed = seed;
+            answeredIndex = -1; chosen = -1; lastRenderKey = "";
+            startPolling();
+          }).catch(function (err) {
+            msgEl.textContent = err.message || "加入失敗。";
+            announce(msgEl.textContent, true);
+          });
         }
 
-        /* ===================== 大廳／等待 ===================== */
-        function leaveGame() {
-          stopPolling();
-          pin = ""; playerId = ""; myName = "";
-          sSet(K_PIN, ""); sSet(K_ID, ""); sSet(K_NAME, "");
-          view = "join";
-          renderJoin();
-        }
-
-        function renderWait(text, players) {
-          // 只顯示「其他玩家」，自己以徽章顯示（避免重複）
-          var others = (players || []).filter(function (n) { return n !== myName; });
-          var cloud = others.length
-            ? '<p class="host-sub" style="text-align:center; margin:1.3rem 0 0.5rem; font-size:0.82rem; letter-spacing:0.1em;">房內玩家</p>' +
-              '<div class="player-cloud">' + others.map(function (n) { return '<span class="chip">' + esc(n) + "</span>"; }).join("") + "</div>"
-            : "";
-          var total = players ? players.length : 1;
-          app.innerHTML =
-            '<div class="lobby-head"><div class="pin">' + esc(pin) + "</div><p>遊戲碼</p></div>" +
-            '<div style="align-self:center;"><span class="me-badge">' + esc(myName) + "（你）</span></div>" +
-            cloud +
-            '<p class="wait-note" style="margin-top:auto;">共 ' + total + " 位玩家 · " + esc(text) + "</p>" +
-            '<div class="spinner" style="align-self:center; margin-bottom:0.4rem;"></div>' +
-            '<button type="button" class="leave" id="leaveBtn" style="align-self:center;">離開遊戲</button>';
-          var lb = document.getElementById("leaveBtn");
-          if (lb) lb.addEventListener("click", leaveGame);
-        }
-
-        /* ===================== 題目 ===================== */
-        function streakHtml() {
-          if (streak < 2) return "";
-          return '<span class="streak-chip" title="連擊中"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>' + streak + "</span>";
-        }
-
-        function renderQuestion(d) {
-          if (answeredIndex !== d.index) { answeredIndex = -1; chosen = -1; }
-          var answered = answeredIndex === d.index;
-          var dots = [];
-          for (var di = 0; di < d.total; di++) {
-            dots.push('<span class="dot' + (di < d.index ? " done" : di === d.index ? " cur" : "") + '"></span>');
+        /* ---------- 等待室 ---------- */
+        function renderWait(d) {
+          stopTimerLoop();
+          var slots = "";
+          (d.players || []).forEach(function (n) {
+            slots += '<div class="wait-player">✓ ' + esc(n) + (n === myName ? "（你）" : "") + "</div>";
+          });
+          for (var i = (d.players || []).length; i < (d.maxPlayers || 4); i++) {
+            slots += '<div class="wait-player wp-slot">空位（等待加入）</div>';
           }
-          var opts = d.options.map(function (o, i) {
-            var cls = "ans-btn " + (CLS[i] || "ans-plum");
-            if (answered && chosen === i) cls += " right";
-            return '<button type="button" class="' + cls + '" data-opt="' + i + '"' + (answered ? " disabled" : "") + ">" +
-              '<span class="shp">' + SHAPES[i] + '</span><span class="txt">' + esc(o) + "</span></button>";
+          setView(
+            '<div class="wait-box">' +
+              '<p class="lobby-kicker">對戰房</p>' +
+              '<p class="wait-code">' + esc(mySeed) + "</p>" +
+              '<p class="wait-sub">' + d.total + " 題 · 每題 " + d.spq + " 秒 — 把對戰碼告訴對手" +
+                ' <button type="button" class="rand-seed" id="copySeed">複製</button></p>' +
+              '<div class="wait-players">' + slots + "</div>" +
+              (d.canStart
+                ? '<button type="button" class="btn primary btn-block" id="startBtn">開始對戰</button>'
+                : '<button type="button" class="btn btn-block" disabled>等待對手…（2 人可開始）</button>') +
+              '<p class="wait-sub"><a class="leave" href="/competition/">離開</a></p>' +
+            "</div>", d.canStart ? "#startBtn" : null);
+          var copyBtn = document.getElementById("copySeed");
+          if (copyBtn) copyBtn.addEventListener("click", function () {
+            try { navigator.clipboard.writeText(mySeed); copyBtn.textContent = "已複製"; } catch (e) {}
+          });
+          var startBtn = document.getElementById("startBtn");
+          if (startBtn) startBtn.addEventListener("click", function () {
+            startBtn.disabled = true;
+            api("start", "POST", { pin: pin, player: playerId }).catch(function (err) {
+              startBtn.disabled = false;
+              if (err.status !== 400) setConn(err.message);
+            });
+          });
+        }
+
+        /* ---------- 題目 ---------- */
+        function renderQuestion(d, initial) {
+          var key = "q:" + d.index + ":" + (d.me ? d.me.answered : 0);
+          if (!initial && key === lastRenderKey) { updateQuestion(d); return; }
+          var newQuestion = lastRenderKey.indexOf("q:" + d.index) !== 0;
+          lastRenderKey = key;
+          answeredIndex = d.me && d.me.answered ? d.index : -1;
+          if (newQuestion) chosen = -1;
+          var locked = answeredIndex === d.index;
+          setView(
+            '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
+              "<div>" +
+                dotsHtml(d.total, d.index) +
+                '<div class="q-top"><span class="q-num">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
+                  (d.me ? streakChip(d.me.streak) : "") +
+                  '<div class="timer-track" aria-hidden="true"><div class="timer-fill" id="timerFill"></div></div>' +
+                  '<span class="t-num" id="tNum"></span></div>' +
+                '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
+                '<div class="answers" id="optList">' + optBtns(d.options, locked, locked ? chosen : -1, -1) + "</div>" +
+                (locked ? '<p class="wait-sub">已提交 — 等待其他玩家…</p>' : '<p class="wait-sub">答得愈快，分數愈高（滿 100 × 連擊倍率）</p>') +
+              "</div>" +
+              (d.board ? lbHtml(d.board, d.total) : "") +
+            "</div>", locked ? null : '[data-view-focus]');
+          bindOptions(d);
+          startTimerLoop(d.endsAt, d.spq);
+          if (initial) announce("第 " + (d.index + 1) + " 題：" + d.q, true);
+        }
+
+        function updateQuestion(d) {
+          /* 只更新動態部分：排行榜、已答鎖定 */
+          var lb = app.querySelector(".lb");
+          if (lb && d.board) lb.innerHTML = '<p class="lb-title">即時排行</p>' + boardHtml(d.board, d.total);
+          var locked = d.me && d.me.answered;
+          if (locked && answeredIndex !== d.index) {
+            answeredIndex = d.index;
+            var btns = app.querySelectorAll(".ans-btn");
+            btns.forEach(function (b) { b.disabled = true; });
+            var hint = app.querySelector(".wait-sub");
+            if (hint) hint.textContent = "已提交 — 等待其他玩家…";
+          }
+        }
+
+        function bindOptions(d) {
+          var list = document.getElementById("optList");
+          if (!list) return;
+          list.addEventListener("click", function (e) {
+            var btn = e.target.closest ? e.target.closest(".ans-btn") : null;
+            if (!btn || btn.disabled) return;
+            submitAnswer(d, Number(btn.dataset.opt));
+          });
+        }
+
+        function submitAnswer(d, opt) {
+          if (answeredIndex === d.index) return;
+          answeredIndex = d.index; chosen = opt;
+          var btns = app.querySelectorAll(".ans-btn");
+          btns.forEach(function (b) {
+            b.disabled = true;
+            if (Number(b.dataset.opt) === opt) b.classList.add("picked");
+          });
+          var hint = app.querySelector(".wait-sub");
+          if (hint) hint.textContent = "已提交 — 等待其他玩家…";
+          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt }).catch(function (err) {
+            if (err.status === 400 && /時間已到|作答時間/.test(err.message)) return; // 逾時由輪詢處理
+            answeredIndex = -1; chosen = -1;
+            var btns2 = app.querySelectorAll(".ans-btn");
+            btns2.forEach(function (b) { b.disabled = false; b.classList.remove("picked"); });
+            var hint2 = app.querySelector(".wait-sub");
+            if (hint2) hint2.textContent = err.message || "提交失敗，請再試。";
+          });
+        }
+
+        /* ---------- 揭示 ---------- */
+        function renderReveal(d, initial) {
+          var key = "r:" + d.index;
+          if (!initial && key === lastRenderKey) return;
+          lastRenderKey = key;
+          stopTimerLoop();
+          var opts = optBtns(d.options || [], true, d.me ? d.me.option : -1, d.correct);
+          var picks = (d.picks || []).map(function (p) {
+            return '<li><span class="' + (p.correct ? "pk-ok" : "pk-no") + '">' + (p.correct ? "✓" : "✗") + "</span>" +
+              '<span class="pk-opt">' + esc(p.name) + (p.isMe ? "（你）" : "") + "：" +
+              (p.option == null ? "未答" : esc((d.options || [])[p.option] || "")) + "</span>" +
+              '<span class="pk-pts">+' + p.points + " 分</span></li>";
+          }).join("");
+          var meGood = d.me && d.me.correct;
+          setView(
+            '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
+              "<div>" +
+                dotsHtml(d.total, d.index) +
+                '<div class="q-top"><span class="q-num">第 ' + (d.index + 1) + " / " + d.total + " 題 · 揭曉</span>" +
+                  (d.me ? streakChip(d.me.streak) : "") + "</div>" +
+                '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
+                '<div class="answers">' + opts + "</div>" +
+                (d.me
+                  ? '<p class="wait-sub">' + (meGood
+                      ? '<span class="pts-pop">答對 +' + d.me.points + " 分</span>"
+                      : "未能得分") +
+                    " · 現時 <strong>" + d.me.score + "</strong> 分</p>"
+                  : "") +
+                '<ul class="pick-list">' + picks + "</ul>" +
+                '<p class="wait-sub">下一題即將開始…</p>' +
+              "</div>" +
+              (d.board ? lbHtml(d.board, d.total) : "") +
+            "</div>");
+          if (initial) {
+            announce(meGood ? "答對，加 " + d.me.points + " 分" : "未得分，正確答案是" + ((d.options || [])[d.correct] || ""), true);
+          }
+        }
+
+        /* ---------- 結束 ---------- */
+        function renderEnded(d, initial) {
+          stopTimerLoop();
+          var key = "ended";
+          if (key === lastRenderKey && !initial) return;
+          lastRenderKey = key;
+          var banner = { win: "你勝出了！", lose: "落敗了…", tie: "平分秋色" }[d.result] || "對戰結束";
+          var cls = { win: "win", lose: "lose", tie: "tie" }[d.result] || "tie";
+          var standings = (d.standings || []).map(function (s, i) {
+            return '<li><span class="st-rank">' + (i + 1) + "</span>" +
+              '<span class="lb-name' + (s.isMe ? " lb-me" : "") + '">' + esc(s.name) + (s.isMe ? "（你）" : "") + "</span>" +
+              '<span class="st-score">' + s.score + "</span></li>";
+          }).join("");
+          var review = (d.review || []).map(function (r, i) {
+            var chips = (r.options || []).map(function (o, oi) {
+              var mark = r.correct === oi ? " ✓" : "";
+              return '<span>' + LETTERS[oi] + ". " + esc(o) + mark + "</span>";
+            }).join(" · ");
+            var meta = (r.picks || []).map(function (p) {
+              return '<span class="' + (p.correct ? "pk-ok" : "pk-no") + '">' + esc(p.name) + "：" +
+                (p.option == null ? "未答" : esc((r.options || [])[p.option] || "")) + " +" + p.points + "</span>";
+            }).join("");
+            return '<div class="review-item"><p class="rq">' + (i + 1) + ". " + esc(r.q) + "</p>" +
+              '<p class="rmeta"><span>' + chips + "</span></p>" +
+              '<p class="rmeta">' + meta + "</p></div>";
           }).join("");
           setView(
-            '<div class="dots" aria-hidden="true">' + dots.join("") + "</div>" +
-            '<div class="q-top"><span class="q-num">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
-              streakHtml() +
-              '<div class="timer-track" aria-hidden="true"><div class="timer-fill" id="tFill"></div></div>' +
-              '<span class="t-num" id="tNum"></span></div>' +
-            '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
-            '<div class="answers">' + opts + "</div>", true);
-          if (!answered) {
-            app.querySelectorAll(".ans-btn").forEach(function (b) {
-              b.addEventListener("click", function () { submitAnswer(Number(b.dataset.opt), b); });
-            });
-          }
-          startTicker(d);
+            "<div>" +
+              '<p class="lobby-kicker">終局</p>' +
+              '<p class="winner-banner ' + cls + '">' + banner + "</p>" +
+              '<ul class="standings">' + standings + "</ul>" +
+              '<p class="wait-sub" style="margin-top: 1.2rem;">逐題回顧</p>' +
+              review +
+              '<div style="display:flex; gap: 0.6rem; margin-top: 1.1rem;">' +
+                '<button type="button" class="btn primary" id="againBtn" style="flex:1;">新對戰</button>' +
+                '<a class="btn" href="/competition/" style="flex:1; display:inline-flex; align-items:center; justify-content:center;">返回</a>' +
+              "</div>" +
+            "</div>", "#againBtn");
+          document.getElementById("againBtn").addEventListener("click", function () {
+            [K_PIN, K_ID, K_SEED].forEach(sSet);
+            pin = playerId = mySeed = ""; lastRenderKey = "";
+            renderJoin();
+          });
+          if (initial) announce(banner, true);
         }
 
-        function startTicker(d) {
-          stopTicker();
-          var ends = Date.parse(d.endsAt) - serverOffset;
-          var dur = d.timeLimit ? d.timeLimit * 1000 : (d.timeMs || 20000);
-          var milestone = null;
-          tickTimer = setInterval(function () {
-            var fill = document.getElementById("tFill");
-            var num = document.getElementById("tNum");
-            if (!fill) { stopTicker(); return; }
-            var remain = Math.max(0, ends - Date.now());
-            var pct = Math.max(0, Math.min(100, remain / dur * 100));
-            fill.style.width = pct + "%";
-            var secs = Math.ceil(remain / 1000);
-            if (num) { num.textContent = secs; num.classList.toggle("low", remain <= 5000); }
-            // 僅在關鍵秒數向螢幕閱讀器報時，避免洗版
-            if ((secs === 10 || secs === 5) && milestone !== secs) {
-              milestone = secs;
-              announce(secs + " 秒");
-            }
-            if (remain <= 5000) fill.classList.add("low");
-            if (remain <= 0) stopTicker();
-          }, 250);
-        }
-        function stopTicker() { if (tickTimer) { clearInterval(tickTimer); tickTimer = null; } }
-
-        /* ===================== 每題前的 3·2·1 倒數 ===================== */
-        function renderCountdown(d, answerMs) {
-          stopTicker();
-          var dots = [];
-          for (var di = 0; di < d.total; di++) {
-            dots.push('<span class="dot' + (di < d.index ? " done" : di === d.index ? " cur" : "") + '"></span>');
-          }
-          setView(
-            '<div class="dots" aria-hidden="true">' + dots.join("") + "</div>" +
-            '<div class="cd-wrap" data-view-focus tabindex="-1">' +
-              '<p class="cd-kicker">第 ' + (d.index + 1) + " / " + d.total + " 題</p>" +
-              '<div class="cd-num" id="cdNum" aria-hidden="true">3</div>' +
-              '<p class="cd-sub">準備</p>' +
-            "</div>", true);
-          startCdTicker(d, answerMs);
+        /* ---------- 輪詢 ---------- */
+        function handleState(d) {
+          failCount = 0;
+          setConn("");
+          if (d.now) serverOffset = Date.parse(d.now) - Date.now();
+          if (d.status === "lobby") { renderWait(d); return; }
+          if (d.status === "question") { renderQuestion(d, lastRenderKey.indexOf("q:" + d.index) !== 0); return; }
+          if (d.status === "reveal") { renderReveal(d, lastRenderKey !== "r:" + d.index); return; }
+          if (d.status === "ended") { renderEnded(d, true); return; }
         }
 
-        function startCdTicker(d, answerMs) {
-          stopTicker();
-          var answerStart = Date.parse(d.endsAt) - serverOffset - answerMs;
-          var shown = null;
-          tickTimer = setInterval(function () {
-            var el = document.getElementById("cdNum");
-            if (!el) { stopTicker(); return; }
-            var remain = answerStart - Date.now();
-            if (remain <= 0) { cdExpire(d); return; }
-            var n = Math.max(1, Math.ceil(remain / 1000));
-            if (n !== shown) {
-              shown = n;
-              el.textContent = n;
-              el.classList.remove("cd-pop");
-              void el.offsetWidth;
-              el.classList.add("cd-pop");
-              announce(n + " 秒後開始");
-            }
-          }, 200);
-        }
-
-        function cdExpire(d) {
-          stopTicker();
-          if (!pollBusy && lastData && lastData.status === "question" && lastData.index === d.index && answeredIndex !== d.index) {
-            renderKey = "q:" + d.index + ":a";
-            renderQuestion(lastData);
-          } else {
-            renderKey = "";
-            if (!pollBusy) poll();
-          }
-        }
-
-        function renderSubmitted(chosenText) {
-          setView(
-            '<div class="submitted"><div class="big">已提交</div>' +
-            (chosenText ? '<p>你選了「' + esc(chosenText) + '」</p>' : "") +
-            "<p>等待其他玩家作答…</p>" +
-            '<div class="spinner"></div></div>');
-        }
-
-        function submitAnswer(opt, btn) {
-          // 只受作答鎖限制（輪詢不會吃掉點擊）
-          if (answerBusy || answeredIndex !== -1 || !lastData) return;
-          answerBusy = true;
-          chosen = opt;
-          answeredIndex = lastData.index;
-          // 0.1 秒即時回饋：先在被點的按鈕顯示選中狀態（NN/g 反饋時限），隨後切至已提交畫面
-          if (btn) {
-            btn.classList.add("picked");
-            app.querySelectorAll(".ans-btn").forEach(function (x) {
-              x.disabled = true;
-              if (x !== btn) x.classList.add("dim");
-            });
-          }
-          window.setTimeout(function () {
-            var chosenText = lastData && lastData.options ? lastData.options[opt] : "";
-            // 樂觀回饋：即時顯示已選，再送出
-            renderKey = "q:" + lastData.index + ":s";
-            renderSubmitted(chosenText);
-            api("answer", "POST", { pin: pin, player: playerId, index: lastData.index, option: opt })
-              .catch(function (err) {
-                answeredIndex = -1; chosen = -1;
-                renderKey = "";
-                connEl.textContent = err.message || "提交失敗";
-                if (lastData && lastData.status === "question") renderQuestion(lastData);
-              })
-              .finally(function () {
-                answerBusy = false;
-                // 若揭曉已到但剛才被作答鎖擋住，立即補一次輪詢顯示最新結果
-                if (lastData && lastData.status === "reveal" && renderKey !== "r:" + lastData.index) poll();
-              });
-          }, 140);
-        }
-
-        /* ===================== 揭曉（判定 + 分佈 + 連擊） ===================== */
-        function renderReveal(d) {
-          stopTicker();
-          var mine = d.my || {};
-          var good = mine.answered && mine.correct;
-          if (mine.answered && mine.correct) {
-            streak++;
-            if (streak > bestStreak) bestStreak = streak;
-          } else {
-            streak = 0;
-          }
-          var vBig = !mine.answered ? "未作答"
-            : good ? "正確！"
-            : "錯誤";
-          var vCls = good ? "v-good" : "v-bad";
-          /* 全螢幕色調閃動：只對已作答的反饋（未作答保持中性） */
-          if (mine.answered) {
-            document.body.classList.remove("flash-good", "flash-bad");
-            void document.body.offsetWidth;
-            document.body.classList.add(good ? "flash-good" : "flash-bad");
-          }
-          var sub = mine.answered && good ? '<span class="v-pts">+' + mine.points + " 分</span>"
-            : !mine.answered ? "這題沒有取得分數"
-            : "再接再厲";
-          var rankLine = "";
-          var rankText = "";
-          if (mine.rank != null) {
-            rankText = "目前第 " + mine.rank + " 名，" + (mine.score != null ? mine.score : 0) + " 分";
-            if (mine.aheadName != null) {
-              var gap = Math.max(0, (mine.aheadScore || 0) - (mine.score || 0));
-              rankLine += '<p class="v-gap">落後 ' + esc(mine.aheadName) + " " + gap + " 分</p>";
-              rankText += "，落後" + mine.aheadName + " " + gap + " 分";
-            } else {
-              rankLine += '<p class="v-gap">你是第一名！</p>';
-              rankText += "，你是第一名！";
-            }
-          }
-          var streakLine = streak >= 2
-            ? '<div class="v-streak"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>' + streak + " 連擊</div>"
-            : "";
-
-          /* 全班作答分佈 + 正確答案 */
-          var opts = d.options || [];
-          var counts = d.counts || [];
-          var max = Math.max.apply(null, counts.concat([1]));
-          var rows = opts.map(function (o, i) {
-            var c = counts[i] || 0;
-            var cls = "rv-opt " + (CLS[i] || "rv-plum").replace("ans-", "rv-");
-            if (i === d.correct) cls += " correct";
-            if (mine.answered && chosen === i) cls += " mine";
-            return '<div class="' + cls + '"><span class="bar"></span><span class="lab">' + esc(o) + '</span><span class="cnt">' + c + "</span></div>";
-          }).join("");
-
-          setView(
-            '<div class="verdict" data-view-focus tabindex="-1"><div class="v-big ' + vCls + '">' + vBig + "</div>" +
-            '<p class="v-sub">' + sub + "</p>" +
-            streakLine +
-            rankLine +
-            '<p class="v-score" style="display:none;"></p></div>' +
-            '<p class="rv-q">' + esc(d.q || "") + "</p>" +
-            '<div class="rv-opts">' + rows + "</div>", true);
-          /* 分佈條動畫：先渲染再展開寬度 */
-          window.setTimeout(function () {
-            var bars = app.querySelectorAll(".rv-opt .bar");
-            opts.forEach(function (_, i) {
-              if (bars[i]) bars[i].style.width = Math.round((counts[i] || 0) / max * 100) + "%";
-            });
-          }, 60);
-          announce(vBig + (mine.answered && good ? "得 " + mine.points + " 分。" : "") +
-            (streak >= 2 ? streak + " 連擊。" : "") +
-            "正確答案是" + (opts[d.correct] || "") + "。" +
-            (opts.length ? "作答分佈：" + opts.map(function (o, i) { return o + " " + (counts[i] || 0) + "人"; }).join("，") + "。" : "") +
-            rankText, true);
-        }
-
-        /* ===================== 題間（排行榜只在主持台顯示） ===================== */
-        function renderIntermission() {
-          setView(
-            '<div class="interlude"><div class="big">下一題即將開始</div>' +
-            "<p>請留意主持人螢幕上的排行榜</p>" +
-            '<div class="spinner"></div></div>');
-        }
-
-        /* ===================== 排行（僅最終畫面使用） ===================== */
-        function boardRows(d) {
-          return (d.standings || []).map(function (r, i) {
-            var rk = i < 3 ? '<span class="rk m m' + (i + 1) + '">' + (i + 1) + "</span>" : '<span class="rk">' + (i + 1) + "</span>";
-            var cls = "board-row" + (r.name === myName ? " me" : "");
-            return '<div class="' + cls + '">' + rk + '<span class="nm">' + esc(r.name) + '</span><span class="sc">' + r.score + "</span></div>";
-          }).join("");
-        }
-
-        /* ===================== 頒獎台 ===================== */
-        function renderEnded(d) {
-          stopPolling();
-          var pod = d.podium || [];
-          var order = [pod[1], pod[0], pod[2]]; // 2 1 3
-          var blocks = order.map(function (p, i) {
-            var place = i === 1 ? 1 : i === 0 ? 2 : 3;
-            return '<div class="pod p' + place + '"><div class="p-name">' + esc(p ? p.name : "") + "</div>" +
-              '<div class="p-score">' + (p ? p.score + " 分" : "") + "</div>" +
-              '<div class="p-block">' + place + "</div></div>";
-          }).join("");
-          setView(
-            '<h2 class="board-title" data-view-focus tabindex="-1">遊戲結束</h2>' +
-            '<div class="podium">' + blocks + "</div>" +
-            '<div class="board-list">' + boardRows(d) + "</div>" +
-            '<p class="end-note">感謝參與！</p>' +
-            '<button type="button" class="leave" id="againBtn" style="align-self:center;">離開</button>', true);
-          var note = app.querySelector(".end-note");
-          if (d.my) {
-            note.textContent = "你排第 " + d.my.rank + " 名 · " + d.my.score + " 分" +
-              (bestStreak >= 2 ? " · 最佳連擊 " + bestStreak : "") + " · 感謝參與！";
-          } else if (bestStreak >= 2) {
-            note.textContent = "最佳連擊 " + bestStreak + " · 感謝參與！";
-          }
-          var ab = document.getElementById("againBtn");
-          if (ab) ab.addEventListener("click", leaveGame);
-        }
-
-        /* ===================== 輪詢 ===================== */
-        var lastData = null;
-        var renderKey = "";
-        var offsetReady = false;
-
-        // 伺服器時鐘校正：RTT/2 修正 + 指數平滑，避免進度條跳動
-        function noteOffset(nowIso, t0, t1) {
-          if (!nowIso) return;
-          var off = Date.parse(nowIso) + Math.max(0, t1 - t0) / 2 - t1;
-          serverOffset = offsetReady ? serverOffset * 0.7 + off * 0.3 : off;
-          offsetReady = true;
-        }
-
-        function startPolling() {
-          stopPolling();
-          pollTimer = setInterval(poll, 1000);
-          poll();
-        }
-        function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
-
-        function poll() {
-          if (pollBusy) return;
+        function pollTick() {
+          if (pollBusy || !pin || !playerId) return;
           pollBusy = true;
-          var t0 = Date.now();
-          api("state?pin=" + encodeURIComponent(pin) + "&player=" + encodeURIComponent(playerId))
-            .then(function (d) {
-              var t1 = Date.now();
-              failCount = 0;
-              connEl.textContent = "";
-              noteOffset(d.now, t0, t1);
-              if (d.endsAt && d.startedAt && d.timeMs == null) {
-                d.timeMs = Date.parse(d.endsAt) - Date.parse(d.startedAt);
-              }
-              var prev = lastData;
-              lastData = d;
-              // 換題或重新進入作答階段時重設本地提交狀態
-              if (prev && (d.index !== prev.index || (d.status === "question" && prev.status !== "question"))) {
-                answeredIndex = -1;
-              }
-
-              if (d.status === "lobby") {
-                if (renderKey !== "lobby") announce("等待主持人開始");
-                renderKey = "lobby";
-                renderWait("等待主持人開始…", d.players);
-              } else if (d.status === "question") {
-                var submitted = answeredIndex === d.index;
-                /* 每題前的倒數緩衝：endsAt−startedAt 多出的部分就是準備時間 */
-                var bufferMs = Math.max(0, (d.timeMs || 0) - (d.timeLimit || 20) * 1000);
-                var answerMs = Math.max(1000, (d.timeMs || (d.timeLimit || 20) * 1000) - bufferMs);
-                var remainMs = Date.parse(d.endsAt) - serverOffset - Date.now();
-                var inBuffer = !submitted && bufferMs > 0 && remainMs > answerMs;
-                var key = inBuffer ? "cd:" + d.index : "q:" + d.index + ":" + (submitted ? "s" : "a");
-                if (renderKey !== key) {
-                  renderKey = key;
-                  if (inBuffer) {
-                    renderCountdown(d, answerMs);
-                    announce("第 " + (d.index + 1) + " 題，準備開始", true);
-                  } else if (submitted) {
-                    renderSubmitted();
-                    announce("答案已提交，等待其他玩家");
-                  } else {
-                    renderQuestion(d);
-                    announce("第 " + (d.index + 1) + " 題，共 " + d.total + " 題。題目：" + d.q +
-                      "。選項：" + d.options.join("、") + "。" + Math.round(answerMs / 1000) + " 秒作答", true);
-                  }
-                }
-              } else if (d.status === "reveal") {
-                /* 作答請求還在途中時先不渲染揭曉，避免誤顯示「未作答」；
-                   提交完成後會立即補一次輪詢 */
-                if (renderKey !== "r:" + d.index && !answerBusy) {
-                  renderKey = "r:" + d.index;
-                  renderReveal(d);
-                }
-              } else if (d.status === "board") {
-                if (renderKey !== "b") {
-                  renderKey = "b";
-                  renderIntermission();
-                  announce("本題結束，請留意主持人螢幕上的排行榜");
-                }
-              } else if (d.status === "ended") {
-                if (renderKey !== "e") {
-                  renderKey = "e";
-                  renderEnded(d);
-                  announce(d.my ? "遊戲結束。你最終第 " + d.my.rank + " 名，得 " + d.my.score + " 分" : "遊戲結束", true);
-                }
-              }
-            })
+          api("state&pin=" + encodeURIComponent(pin) + "&player=" + encodeURIComponent(playerId))
+            .then(handleState)
             .catch(function (err) {
-              failCount++;
-              connEl.textContent = failCount >= 3 ? "連線不穩定，重試中…" : "";
-              if (failCount > 12) {
+              if (err.status === 404) {
                 stopPolling();
-                connEl.textContent = "連線中斷，請重新整理頁面。";
+                [K_PIN, K_ID, K_SEED].forEach(sSet);
+                pin = playerId = mySeed = "";
+                renderJoin("找不到此對戰，可能已結束。", true);
+                return;
               }
+              failCount++;
+              setConn(failCount >= 2 ? "連線不穩，重試中…" : "");
             })
             .finally(function () { pollBusy = false; });
         }
+        function startPolling() {
+          stopPolling();
+          pollTick();
+          pollTimer = window.setInterval(pollTick, 1000);
+        }
+        function stopPolling() {
+          if (pollTimer) { window.clearInterval(pollTimer); pollTimer = null; }
+        }
 
-        /* ===================== 啟動 ===================== */
-        if (view === "game") {
+        /* ---------- 計時條 ---------- */
+        function startTimerLoop(endsAt, spq) {
+          stopTimerLoop();
+          var fill = document.getElementById("timerFill");
+          var num = document.getElementById("tNum");
+          if ((!fill && !num) || !endsAt) return;
+          var totalMs = spq * 1000;
+          var lowMs = Math.min(3000, totalMs * 0.3);
+          function frame() {
+            var remain = Date.parse(endsAt) - nowMs();
+            var pct = Math.max(0, Math.min(1, remain / totalMs));
+            if (fill) {
+              fill.style.width = (pct * 100).toFixed(2) + "%";
+              fill.classList.toggle("low", remain <= lowMs);
+            }
+            if (num) {
+              var sec = Math.max(0, Math.ceil(remain / 1000));
+              num.textContent = String(sec);
+              num.classList.toggle("low", remain <= lowMs);
+            }
+            if (remain > -800) rafId = window.requestAnimationFrame(frame);
+          }
+          frame();
+        }
+        function stopTimerLoop() {
+          if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+        }
+
+        /* ---------- 鍵盤 ---------- */
+        document.addEventListener("keydown", function (e) {
+          if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+          var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+          var idx = "asdf".indexOf(k) >= 0 ? "asdf".indexOf(k) : "1234".indexOf(k);
+          if (idx < 0) return;
+          var btn = app.querySelector('.ans-btn[data-opt="' + idx + '"]');
+          if (btn && !btn.disabled) { btn.click(); e.preventDefault(); }
+        });
+
+        /* ---------- 啟動 ---------- */
+        if (pin && playerId) {
           startPolling();
         } else {
           renderJoin();

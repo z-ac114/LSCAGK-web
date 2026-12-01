@@ -192,7 +192,7 @@ async function handleLeaderboard(req, res) {
 }
 
 /* ---------- bank-override：題庫雲端覆寫層 ----------
-   GET（公開）— 讀取覆寫層（競賽頁／主持台／管理後台套用）
+   GET（公開）— 讀取覆寫層（競賽頁／管理後台套用）
    POST（管理員）— upsert 覆寫項 { entries: [{ q, origQ?, options, c, deleted? }] } */
 async function handleBankOverrideGet(res) {
   const r = await sb("/rest/v1/question_overrides?select=*&bank=eq.guoqing&order=updated_at.desc&limit=3000", { headers: serviceHeaders() });
@@ -265,7 +265,7 @@ module.exports = async (req, res) => {
       return;
     }
 
-    // 題庫覆寫層：GET 公開（唯讀，供競賽頁／主持台套用）
+    // 題庫覆寫層：GET 公開（唯讀，供競賽頁套用）
     if (op === "bank-override" && req.method === "GET") {
       if (!process.env.SUPABASE_SERVICE_KEY) { envError(res, "SUPABASE_SERVICE_KEY"); return; }
       if (!rateLimit(req, 120, 60000)) { json(res, 429, { error: "請稍後再試。" }); return; }
