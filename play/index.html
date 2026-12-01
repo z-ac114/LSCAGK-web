@@ -87,6 +87,13 @@
 
       /* ===== 加入（同一暗場） ===== */
       .join-box { margin: auto 0; display: flex; flex-direction: column; gap: 1rem; }
+      /* 入場節奏：由上而下導引視線（transform／opacity） */
+      .join-box > * { animation: rise 460ms cubic-bezier(0.22, 0.9, 0.36, 1) backwards; }
+      .join-box > :nth-child(2) { animation-delay: 50ms; }
+      .join-box > :nth-child(3) { animation-delay: 100ms; }
+      .join-box > :nth-child(4) { animation-delay: 150ms; }
+      .join-box > :nth-child(5) { animation-delay: 200ms; }
+      .join-box > :nth-child(n + 6) { animation-delay: 250ms; }
       .join-mark { display: flex; justify-content: center; margin-bottom: 0.3rem; }
       .join-mark img {
         width: 60px; height: 60px; border-radius: 16px;
@@ -149,7 +156,7 @@
       .t-num { color: var(--on-dark); font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; min-width: 1.6em; text-align: right; transition: color 300ms ease; }
       .t-num.low { color: var(--err-dark); }
       .timer-track { flex: 1; height: 12px; border-radius: 9999px; background: rgb(255 255 255 / 10%); overflow: hidden; }
-      .timer-fill { height: 100%; width: 100%; background: var(--on-dark); border-radius: 9999px; transition: width 250ms linear, background 300ms ease; }
+      .timer-fill { height: 100%; width: 100%; background: var(--on-dark); border-radius: 9999px; transform-origin: 0 50%; transition: background 300ms ease; }
       .timer-fill.low { background: var(--v-red); animation: tpulse 1s ease-in-out infinite; }
       @keyframes tpulse { 50% { opacity: 0.72; } }
       .q-text {
@@ -173,6 +180,7 @@
       .ans-btn .shp {
         display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
         width: 2.1rem; height: 2.1rem; border-radius: 9px; background: rgb(255 255 255 / 22%);
+        font-weight: 800; font-size: 0.95rem; letter-spacing: 0.02em;
       }
       .ans-btn .txt { flex: 1; min-width: 0; word-break: break-word; }
       @media (max-width: 480px) {
@@ -274,7 +282,8 @@
 
       @media (prefers-reduced-motion: reduce) {
         .view-anim, .board-row, .verdict .v-big, .ans-btn, .v-streak, .streak-chip, .play-glow-a, .play-glow-b,
-        .pod .p-block, .shake { animation: none !important; transition: none !important; }
+        .pod .p-block, .shake, .join-box > *, .wait-player, .wait-dot, .btn-glow::after,
+        .lb-dot.on, .winner-banner { animation: none !important; transition: none !important; }
         .timer-fill, .rv-opt .bar { transition: none !important; }
         .timer-fill.low { animation: none !important; }
         .spinner { animation-duration: 2.4s !important; }
@@ -324,7 +333,7 @@
       .end-note { text-align: center; color: var(--on-dark-mute); font-size: 0.92rem; margin: auto 0 1rem; }
       .conn { text-align: center; color: var(--on-dark-mute); font-size: 0.78rem; padding: 0.4rem 0 0; }
 
-      /* ===== 1v1–4 對戰：版面與迷你排行榜 ===== */
+      /* ===== 多人對戰：版面與迷你排行榜 ===== */
       .duel-grid { display: grid; grid-template-columns: 1fr; gap: 1.1rem; align-items: start; }
       @media (min-width: 768px) {
         .duel-grid.lb-on { grid-template-columns: minmax(0, 1fr) 220px; }
@@ -336,16 +345,24 @@
       .lb-title { margin: 0 0 0.5rem; font-size: 0.72rem; letter-spacing: 0.14em; color: var(--on-dark-mute); font-weight: 700; }
       .lb-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.2rem; border-top: 1px solid var(--hair-dark-soft); font-size: 0.88rem; }
       .lb-row:first-of-type { border-top: 0; }
-      .lb-rank { width: 1.35rem; text-align: center; color: var(--on-dark-mute); font-variant-numeric: tabular-nums; font-weight: 700; flex-shrink: 0; }
-      .lb-row:first-of-type .lb-rank { color: var(--gold); }
+      .lb-rank {
+        width: 1.35rem; height: 1.35rem; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+        background: var(--hair-dark-soft); color: var(--on-dark-mute);
+      }
+      .lb-row:first-of-type .lb-rank { background: rgb(198 154 58 / 20%); color: var(--gold); box-shadow: inset 0 0 0 1px rgb(198 154 58 / 45%); }
+      .lb-row:nth-child(2) .lb-rank { background: rgb(255 255 255 / 12%); color: var(--on-dark); box-shadow: inset 0 0 0 1px var(--hair-dark); }
+      .lb-row:nth-child(3) .lb-rank { background: rgb(205 127 50 / 16%); color: #d09a5e; box-shadow: inset 0 0 0 1px rgb(205 127 50 / 42%); }
       .lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-dark); }
       .lb-me { color: var(--v-red); font-weight: 700; }
       .lb-pts { color: var(--on-dark); font-variant-numeric: tabular-nums; font-weight: 700; }
       .lb-meta { display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
       .lb-done { color: var(--on-dark-mute); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
       .lb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hair-dark); flex-shrink: 0; }
-      .lb-dot.on { background: var(--ok-dark); animation: lbdot 1.2s ease infinite alternate; }
+      .lb-dot.on { background: var(--ok-dark); animation: lbdot-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1), lbdot 1.2s 480ms ease infinite alternate; }
       @keyframes lbdot { from { opacity: 0.5; } to { opacity: 1; } }
+      @keyframes lbdot-pop { 0% { transform: scale(1); } 45% { transform: scale(1.9); } 100% { transform: scale(1); } }
       .lb-combo { color: var(--gold); font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
       .lb-row.me-row { background: rgb(212 37 34 / 8%); border-radius: 8px; }
       /* 手機：排行榜橫向置頂 */
@@ -354,16 +371,28 @@
         .lb { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; align-items: center; padding: 0.55rem 0.7rem; }
         .lb-title { display: none; }
         .lb-row { border-top: 0; padding: 0.1rem 0; flex: 1 1 46%; font-size: 0.8rem; }
-        .lb-rank { width: auto; }
+        .lb-rank { width: 1.15rem; height: 1.15rem; font-size: 0.62rem; }
         .lb-name { max-width: 5.5rem; }
       }
-      .seed-row { display: flex; gap: 0.5rem; }
-      .seed-row input { flex: 1; min-width: 0; }
+      /* 對戰碼票券：自動生成，建立者無須自訂 */
+      .code-ticket {
+        display: flex; align-items: stretch; gap: 0.6rem; padding: 0.55rem 0.55rem 0.55rem 0.95rem;
+        border: 1.5px dashed var(--hair-dark); border-radius: 14px; background: var(--stage-elev);
+      }
+      .code-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; text-align: left; }
+      .code-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; color: var(--on-dark-faint); }
+      .code-val {
+        font-family: "Noto Serif TC", serif; font-size: 1.45rem; font-weight: 500; letter-spacing: 0.08em;
+        color: var(--on-dark); font-variant-numeric: tabular-nums; line-height: 1.2;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
       .rand-seed {
-        border: 1px solid var(--hair-dark); border-radius: 10px; background: var(--stage-elev-2);
-        color: var(--on-dark-mute); cursor: pointer; font: inherit; padding: 0 0.7rem; flex-shrink: 0;
+        align-self: center; border: 1px solid var(--hair-dark); border-radius: 10px; background: var(--stage-elev-2);
+        color: var(--on-dark-mute); cursor: pointer; font: inherit; padding: 0.55rem 0.8rem; flex-shrink: 0;
+        min-height: 2.75rem;
       }
       .rand-seed:hover { color: var(--on-dark); }
+      .rand-seed:focus-visible { outline: 2px solid var(--v-red); outline-offset: 2px; }
       .settings-row { display: flex; gap: 0.6rem; }
       .settings-row label { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: var(--on-dark-mute); }
       .settings-row input {
@@ -372,11 +401,39 @@
         font-variant-numeric: tabular-nums;
       }
       .wait-box { text-align: center; padding: 1.6rem 0 1rem; }
-      .wait-code { font-family: "Noto Serif TC", serif; font-size: 2.2rem; letter-spacing: 0.12em; color: var(--on-dark); margin: 0.4rem 0 0; }
+      .wait-ticket {
+        display: inline-flex; align-items: center; gap: 0.8rem; margin: 0.5rem auto 0;
+        padding: 0.65rem 0.75rem 0.65rem 1.3rem; border: 1.5px dashed var(--hair-dark); border-radius: 16px;
+        background: var(--stage-elev);
+      }
+      .wait-code { font-family: "Noto Serif TC", serif; font-size: 2.4rem; font-weight: 500; letter-spacing: 0.12em; color: var(--on-dark); margin: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
       .wait-sub { color: var(--on-dark-mute); font-size: 0.85rem; margin: 0.5rem 0 0; }
-      .wait-players { margin: 1.1rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
-      .wait-player { border: 1px solid var(--hair-dark); border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.95rem; color: var(--on-dark); display: flex; align-items: center; gap: 0.5rem; }
-      .wait-player.wp-slot { color: var(--on-dark-faint); border-style: dashed; justify-content: center; }
+      .wait-players { margin: 1.2rem auto 0; max-width: 22rem; display: flex; flex-direction: column; gap: 0.45rem; text-align: left; }
+      .wait-player {
+        border: 1px solid var(--hair-dark); border-radius: 12px; padding: 0.5rem 0.7rem; font-size: 0.95rem;
+        color: var(--on-dark); display: flex; align-items: center; gap: 0.6rem;
+        animation: rise 420ms cubic-bezier(0.22, 0.9, 0.36, 1) backwards;
+      }
+      .wp-ava {
+        width: 2rem; height: 2rem; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: rgb(212 37 34 / 16%); color: var(--on-dark); font-weight: 700; font-size: 0.9rem;
+        box-shadow: inset 0 0 0 1px rgb(212 37 34 / 40%);
+      }
+      .wp-ok { margin-left: auto; color: var(--ok-dark); font-weight: 700; }
+      .wp-slot { color: var(--on-dark-faint); border-style: dashed; justify-content: center; gap: 0.45rem; font-size: 0.88rem; }
+      .wait-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--on-dark-faint); animation: wdot 1.2s ease-in-out infinite; }
+      .wait-dot:nth-child(2) { animation-delay: 150ms; }
+      .wait-dot:nth-child(3) { animation-delay: 300ms; }
+      @keyframes wdot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+      @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      /* 主要行動的注意力光環（只動 transform／opacity） */
+      .btn-glow { position: relative; }
+      .btn-glow::after {
+        content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+        border: 2px solid var(--v-red); opacity: 0; animation: ring 2.1s ease-out infinite;
+      }
+      @keyframes ring { 0% { transform: scale(1); opacity: 0.5; } 75%, 100% { transform: scale(1.16); opacity: 0; } }
       .pts-pop { color: var(--ok-dark); font-weight: 700; font-variant-numeric: tabular-nums; }
       .pick-list { margin: 0.9rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.86rem; }
       .pick-list li { display: flex; align-items: center; gap: 0.5rem; color: var(--on-dark-mute); }
@@ -387,15 +444,22 @@
       .review-item { border: 1px solid var(--hair-dark); border-radius: 12px; padding: 0.7rem 0.85rem; margin: 0 0 0.55rem; background: var(--stage-elev); }
       .review-item .rq { margin: 0 0 0.35rem; font-size: 0.9rem; color: var(--on-dark); font-weight: 600; }
       .review-item .rmeta { margin: 0.3rem 0 0; font-size: 0.78rem; color: var(--on-dark-mute); display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; }
-      .winner-banner { text-align: center; font-family: "Noto Serif TC", serif; font-size: 1.9rem; margin: 1.2rem 0 0.2rem; }
-      .winner-banner.win { color: var(--gold); }
+      .winner-banner { text-align: center; font-family: "Noto Serif TC", serif; font-size: 1.9rem; margin: 1.2rem 0 0.2rem; animation: vpop 460ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+      .winner-banner.win { color: var(--gold); text-shadow: 0 2px 26px rgb(198 154 58 / 30%); }
       .winner-banner.lose { color: var(--err-dark); }
       .winner-banner.tie { color: var(--on-dark); }
       .standings { margin: 1rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
-      .standings li { display: flex; align-items: center; gap: 0.6rem; border: 1px solid var(--hair-dark); border-radius: 10px; padding: 0.55rem 0.8rem; font-size: 0.95rem; color: var(--on-dark); }
-      .standings li:first-child { border-color: var(--gold); }
-      .standings .st-rank { width: 1.4rem; text-align: center; color: var(--on-dark-mute); font-weight: 700; }
-      .standings li:first-child .st-rank { color: var(--gold); }
+      .standings li { display: flex; align-items: center; gap: 0.7rem; border: 1px solid var(--hair-dark); border-radius: 10px; padding: 0.55rem 0.8rem; font-size: 0.95rem; color: var(--on-dark); }
+      .standings li:first-child { border-color: rgb(198 154 58 / 55%); background: rgb(198 154 58 / 7%); }
+      .standings .st-rank {
+        width: 1.7rem; height: 1.7rem; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums;
+        background: var(--hair-dark-soft); color: var(--on-dark-mute);
+      }
+      .standings li:first-child .st-rank { background: rgb(198 154 58 / 20%); color: var(--gold); box-shadow: inset 0 0 0 1px rgb(198 154 58 / 45%); }
+      .standings li:nth-child(2) .st-rank { background: rgb(255 255 255 / 12%); color: var(--on-dark); box-shadow: inset 0 0 0 1px var(--hair-dark); }
+      .standings li:nth-child(3) .st-rank { background: rgb(205 127 50 / 16%); color: #d09a5e; box-shadow: inset 0 0 0 1px rgb(205 127 50 / 42%); }
       .standings .st-score { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
     </style>
   </head>
@@ -403,7 +467,7 @@
     <div class="play-wrap">
       <div class="play-glow play-glow-a" aria-hidden="true"></div>
       <div class="play-glow play-glow-b" aria-hidden="true"></div>
-      <a class="play-brand" href="/competition/"><strong>問答競技場</strong>· 1V1–4 對戰</a>
+      <a class="play-brand" href="/competition/"><strong>問答競技場</strong>· 多人對戰</a>
       <div id="app" class="screen"></div>
       <p class="conn" id="conn"></p>
     </div>
@@ -424,6 +488,7 @@
         function sSet(k, v) { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} }
 
         var pin = sGet(K_PIN), playerId = sGet(K_ID), myName = sGet(K_NAME), mySeed = sGet(K_SEED);
+        var pendingSeed = ""; // 建立用對戰碼（自動生成；renderJoin 時重發）
         var serverOffset = 0;
         var answeredIndex = -1, chosen = -1;
         var pollTimer = null, pollBusy = false, failCount = 0;
@@ -551,12 +616,6 @@
           return '<aside class="lb" aria-label="即時排行榜">' +
             '<p class="lb-title">即時排行</p>' + boardHtml(board, total) + "</aside>";
         }
-        var SHAPES = [
-          '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4 L21 19 H3 Z"></path></svg>',
-          '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 L21 12 L12 21 L3 12 Z"></path></svg>',
-          '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg>',
-          '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg>'
-        ];
         var OPT_CLS = ["ans-red", "ans-gold", "ans-plum", "ans-green"];
         function optBtns(options, disabled, picked, correct) {
           return options.map(function (o, i) {
@@ -564,7 +623,7 @@
             if (picked === i) cls += " picked";
             if (correct === i) cls += " right";
             return '<button type="button" class="' + cls + '" data-opt="' + i + '"' + (disabled ? " disabled" : "") + ">" +
-              '<span class="shp" aria-hidden="true">' + SHAPES[i % 4] + "</span>" +
+              '<span class="shp" aria-hidden="true">' + (LETTERS[i] || i + 1) + "</span>" +
               '<span class="txt">' + esc(o) + "</span></button>";
           }).join("");
         }
@@ -583,6 +642,7 @@
         /* ---------- 加入／建立 ---------- */
         function renderJoin(msg, isErr) {
           stopTimerLoop();
+          pendingSeed = randomSeed(); // 對戰碼自動生成，建立者無須自訂
           var name = esc(sGet(K_NAME));
           setView(
             '<div class="join-box">' +
@@ -596,9 +656,10 @@
               "</div>" +
               '<form id="createPane" class="join-form">' +
                 '<input class="name-input" id="cName" maxlength="16" placeholder="你的名字" value="' + name + '" aria-label="你的名字" />' +
-                '<div class="seed-row">' +
-                  '<input class="name-input" id="cSeed" maxlength="16" placeholder="對戰碼（自訂，例如 lion-300）" value="' + esc(mySeed || "") + '" aria-label="對戰碼" />' +
-                  '<button type="button" class="rand-seed" id="randSeed" aria-label="隨機對戰碼">隨機</button>' +
+                '<div class="code-ticket">' +
+                  '<div class="code-main"><span class="code-label">對戰碼（自動生成）</span>' +
+                  '<span class="code-val" id="cSeedText">' + esc(pendingSeed) + "</span></div>" +
+                  '<button type="button" class="rand-seed" id="randSeed" aria-label="換一個對戰碼">重抽</button>' +
                 "</div>" +
                 '<div class="settings-row">' +
                   '<label>題數<input id="cCount" type="number" min="1" max="50" value="10" inputmode="numeric" /></label>' +
@@ -627,7 +688,8 @@
             if (msg && !isErr) return;
           }
           document.getElementById("randSeed").addEventListener("click", function () {
-            document.getElementById("cSeed").value = randomSeed();
+            pendingSeed = randomSeed();
+            document.getElementById("cSeedText").textContent = pendingSeed;
           });
           document.getElementById("createPane").addEventListener("submit", function (e) {
             e.preventDefault();
@@ -640,18 +702,25 @@
           if (isErr && msg) announce(msg, true);
         }
 
-        function doCreate() {
+        function formShake(id) {
+          var f = document.getElementById(id);
+          if (!f) return;
+          f.classList.remove("shake");
+          void f.offsetWidth;
+          f.classList.add("shake");
+        }
+
+        function doCreate(retries) {
+          retries = retries || 0;
           var name = document.getElementById("cName").value.trim();
-          var seed = document.getElementById("cSeed").value.trim();
+          var seed = pendingSeed;
           var count = parseInt(document.getElementById("cCount").value, 10) || 10;
           var spq = parseInt(document.getElementById("cSpq").value, 10) || 5;
           var msgEl = document.getElementById("cMsg");
           msgEl.textContent = "";
-          if (!name) { msgEl.textContent = "請輸入名字。"; return; }
-          if (seed.length < 3 || seed.length > 16) { msgEl.textContent = "對戰碼須為 3–16 字元。"; return; }
+          if (!name) { formShake("createPane"); msgEl.textContent = "請輸入名字。"; return; }
           count = Math.max(1, Math.min(50, count));
           spq = Math.max(3, Math.min(30, spq));
-          var btn = this && this.querySelector ? null : null;
           msgEl.textContent = "準備題目…";
           loadBank().then(function () {
             if (bank.length < count) throw new Error("題庫題數不足。");
@@ -663,6 +732,15 @@
             answeredIndex = -1; chosen = -1; lastRenderKey = "";
             startPolling();
           }).catch(function (err) {
+            if (err.status === 409 && retries < 2) {
+              // 對戰碼不可自訂：撞碼（進行中或已結束）時自動換新碼重試
+              pendingSeed = randomSeed();
+              var el = document.getElementById("cSeedText");
+              if (el) el.textContent = pendingSeed;
+              msgEl.textContent = "對戰碼已被使用，已自動換新碼重試…";
+              window.setTimeout(function () { doCreate(retries + 1); }, 500);
+              return;
+            }
             msgEl.textContent = err.message || "建立失敗。";
             announce(msgEl.textContent, true);
           });
@@ -673,8 +751,8 @@
           var seed = document.getElementById("jSeed").value.trim();
           var msgEl = document.getElementById("jMsg");
           msgEl.textContent = "";
-          if (!name) { msgEl.textContent = "請輸入名字。"; return; }
-          if (!seed) { msgEl.textContent = "請輸入對戰碼。"; return; }
+          if (!name) { formShake("joinPane"); msgEl.textContent = "請輸入名字。"; return; }
+          if (!seed) { formShake("joinPane"); msgEl.textContent = "請輸入對戰碼。"; return; }
           api("join", "POST", { seed: seed, name: name }).then(function (d) {
             sSet(K_PIN, d.pin); sSet(K_ID, d.playerId); sSet(K_NAME, name); sSet(K_SEED, seed);
             pin = d.pin; playerId = d.playerId; myName = name; mySeed = seed;
@@ -690,21 +768,26 @@
         function renderWait(d) {
           stopTimerLoop();
           var slots = "";
-          (d.players || []).forEach(function (n) {
-            slots += '<div class="wait-player">✓ ' + esc(n) + (n === myName ? "（你）" : "") + "</div>";
+          (d.players || []).forEach(function (n, idx) {
+            slots += '<div class="wait-player" style="animation-delay:' + idx * 60 + 'ms">' +
+              '<span class="wp-ava" aria-hidden="true">' + esc(String(n).trim().charAt(0) || "?") + "</span>" +
+              "<span>" + esc(n) + (n === myName ? "（你）" : "") + "</span>" +
+              '<span class="wp-ok" aria-hidden="true">✓</span></div>';
           });
           for (var i = (d.players || []).length; i < (d.maxPlayers || 4); i++) {
-            slots += '<div class="wait-player wp-slot">空位（等待加入）</div>';
+            slots += '<div class="wait-player wp-slot">' +
+              '<span class="wait-dot" aria-hidden="true"></span><span class="wait-dot" aria-hidden="true"></span>' +
+              '<span class="wait-dot" aria-hidden="true"></span>等待加入</div>';
           }
           setView(
             '<div class="wait-box">' +
               '<p class="lobby-kicker">對戰房</p>' +
-              '<p class="wait-code">' + esc(mySeed) + "</p>" +
-              '<p class="wait-sub">' + d.total + " 題 · 每題 " + d.spq + " 秒 — 把對戰碼告訴對手" +
-                ' <button type="button" class="rand-seed" id="copySeed">複製</button></p>' +
+              '<div class="wait-ticket"><p class="wait-code">' + esc(mySeed) + "</p>" +
+                '<button type="button" class="rand-seed" id="copySeed">複製</button></div>' +
+              '<p class="wait-sub">' + d.total + " 題 · 每題 " + d.spq + " 秒 — 把對戰碼告訴對手</p>" +
               '<div class="wait-players">' + slots + "</div>" +
               (d.canStart
-                ? '<button type="button" class="btn primary btn-block" id="startBtn">開始對戰</button>'
+                ? '<button type="button" class="btn primary btn-glow btn-block" id="startBtn">開始對戰</button>'
                 : '<button type="button" class="btn btn-block" disabled>等待對手…（2 人可開始）</button>') +
               '<p class="wait-sub"><a class="leave" href="/competition/">離開</a></p>' +
             "</div>", d.canStart ? "#startBtn" : null);
@@ -928,7 +1011,7 @@
             var remain = Date.parse(endsAt) - nowMs();
             var pct = Math.max(0, Math.min(1, remain / totalMs));
             if (fill) {
-              fill.style.width = (pct * 100).toFixed(2) + "%";
+              fill.style.transform = "scaleX(" + pct.toFixed(4) + ")"; // 只動 transform，不觸發版面重排
               fill.classList.toggle("low", remain <= lowMs);
             }
             if (num) {
