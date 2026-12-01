@@ -302,6 +302,8 @@
       .dark-mode .bank-item .bopts li { background: rgb(255 255 255 / 5%); }
       .bank-item .bopts li.ans { border-color: var(--school-gold, #c9a227); color: var(--ink); font-weight: 600; background: rgb(198 154 58 / 12%); }
       .bank-item .bnum { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; margin-right: 0.4rem; }
+      .distract-meta { margin: 0.5rem 0 0; font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+      .distract-meta .badge { flex-shrink: 0; }
       .bank-textarea {
         width: 100%; box-sizing: border-box; min-height: 150px; resize: vertical;
         padding: 0.7rem 0.85rem; border: 1px solid var(--hairline-strong, var(--hairline)); border-radius: 8px;
@@ -399,6 +401,7 @@
               <button class="tab" role="tab" id="tabBtn-board" aria-controls="tab-board" aria-selected="false" data-tab="board" tabindex="-1">排行榜記錄</button>
               <button class="tab" role="tab" id="tabBtn-games" aria-controls="tab-games" aria-selected="false" data-tab="games" tabindex="-1">遊戲記錄</button>
               <button class="tab" role="tab" id="tabBtn-bank" aria-controls="tab-bank" aria-selected="false" data-tab="bank" tabindex="-1">題庫</button>
+              <button class="tab" role="tab" id="tabBtn-distract" aria-controls="tab-distract" aria-selected="false" data-tab="distract" tabindex="-1">選項抽查</button>
             </div>
 
             <!-- ======== 資源管理 ======== -->
@@ -560,6 +563,22 @@
                 </div>
               </div>
             </section>
+
+            <!-- ======== 選項抽查 ======== -->
+            <section id="tab-distract" role="tabpanel" aria-labelledby="tabBtn-distract" class="hidden">
+              <div class="board-tools reveal">
+                <label class="admin-sub" for="distractCount" style="margin: 0;">抽取題數</label>
+                <input type="number" id="distractCount" min="1" max="500" value="10" style="width: 5.5rem;" aria-label="抽取題數" />
+                <button type="button" class="btn primary sm" id="distractGrab">抽選</button>
+                <button type="button" class="btn sm" id="distractReload">重新載入</button>
+                <span class="spacer"></span>
+                <span class="admin-sub" id="distractStats"></span>
+              </div>
+              <p class="admin-sub reveal" style="margin: 0 0 0.8rem; --reveal-delay: 40ms;">
+                從題庫（PDF 題目清單）隨機抽題：Supabase 有真實記錄選項時優先使用（<span class="badge live">真實記錄</span>），否則顯示題庫生成的干擾項（<span class="badge">題庫生成</span>）。正確答案以金色標示，並列於卡底。
+              </p>
+              <div class="bank-list reveal" id="distractList" style="--reveal-delay: 60ms;"><div class="empty">按「抽選」隨機抓題。</div></div>
+            </section>
           </div>
         </div>
       </main>
@@ -654,12 +673,13 @@
             x.setAttribute("aria-selected", String(sel));
             x.tabIndex = sel ? 0 : -1;
           });
-          ["pdfs", "board", "games", "bank"].forEach(function (name) {
+          ["pdfs", "board", "games", "bank", "distract"].forEach(function (name) {
             $("tab-" + name).classList.toggle("hidden", name !== t.dataset.tab);
           });
           if (t.dataset.tab === "board" && !boardLoaded) { loadBoard(); }
           if (t.dataset.tab === "games" && !gamesLoaded) { loadGames(); }
           if (t.dataset.tab === "bank" && !bankLoaded) { loadBank(); }
+          if (t.dataset.tab === "distract" && !distractLoaded) { loadDistract(); }
         }
         tabs.forEach(function (t, i) {
           t.addEventListener("click", function () { selectTab(t); });
@@ -1833,6 +1853,84 @@
             btn.closest(".bank-opt-row").remove();
             return;
           }
+        });
+
+        /* ===================== 選項抽查 ===================== */
+        var distractLoaded = false;
+        var distractBank = [];          // 題庫（PDF 題目清單）
+        var distractOverrideMap = {};   // q -> Supabase question_overrides 真實記錄
+
+        function loadDistract() {
+          $("distractList").innerHTML = '<div class="empty">載入中…</div>';
+          $("distractStats").textContent = "";
+          Promise.all([
+            fetch("/competition/guoqing.js", { cache: "no-store" }).then(function (r) {
+              if (!r.ok) throw new Error("無法載入題庫檔（" + r.status + "）");
+              return r.text();
+            }),
+            fetch("/api/admin?op=bank-override", { cache: "no-store" })
+              .then(function (r) { return r.ok ? r.json() : { rows: [] }; })
+              .catch(function () { return { rows: [] }; })
+          ]).then(function (results) {
+            var parsed = parseBank(results[0]);
+            if (!parsed.list.length) throw new Error("題庫解析失敗。");
+            distractBank = parsed.list;
+            distractOverrideMap = {};
+            ((results[1] && results[1].rows) || []).forEach(function (row) {
+              if (row && !row.deleted && Array.isArray(row.options) && row.options.length) {
+                distractOverrideMap[row.q] = row;
+              }
+            });
+            distractLoaded = true;
+            $("distractStats").textContent = "題庫 " + distractBank.length + " 題 · 其中 " +
+              Object.keys(distractOverrideMap).length + " 題有真實記錄選項";
+            sampleDistract();
+          }).catch(function (err) {
+            $("distractList").innerHTML = '<div class="empty">' + esc(err.message || "載入失敗。") + "</div>";
+          });
+        }
+
+        function sampleDistract() {
+          if (!distractLoaded) { loadDistract(); return; }
+          var n = parseInt($("distractCount").value, 10);
+          if (!Number.isInteger(n) || n < 1) n = 10;
+          if (n > distractBank.length) n = distractBank.length;
+          // 洗牌後取前 n 題（同一批不重複）
+          var pool = distractBank.slice();
+          for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+          }
+          var picks = pool.slice(0, n);
+          var realCount = 0;
+          $("distractList").innerHTML = picks.map(function (b, i) {
+            var ov = distractOverrideMap[b.q];
+            var real = !!ov;
+            if (real) realCount++;
+            var opts = real ? ov.options : b.options;
+            var cIdx = real
+              ? (typeof ov.c === "number" && ov.c >= 0 && ov.c < opts.length ? ov.c : opts.indexOf(b.options[b.c]))
+              : b.c;
+            var answer = cIdx >= 0 && cIdx < opts.length ? opts[cIdx] : null;
+            return '<div class="bank-item">' +
+              '<p class="bq"><span class="bnum">' + (i + 1) + '.</span>' + esc(b.q) + "</p>" +
+              '<ul class="bopts">' + opts.map(function (o, oi) {
+                return '<li class="' + (oi === cIdx ? "ans" : "") + '">' + esc(o) + "</li>";
+              }).join("") + "</ul>" +
+              '<p class="distract-meta">' +
+                (real ? '<span class="badge live">真實記錄</span>' : '<span class="badge">題庫生成</span>') +
+                (answer != null ? "<span>答案：" + esc(answer) + "</span>" : "") +
+              "</p>" +
+            "</div>";
+          }).join("");
+          $("distractStats").textContent = "已抽 " + picks.length + " 題 · 真實記錄 " + realCount +
+            " · 題庫生成 " + (picks.length - realCount);
+        }
+
+        $("distractGrab").addEventListener("click", sampleDistract);
+        $("distractReload").addEventListener("click", function () { distractLoaded = false; loadDistract(); });
+        $("distractCount").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); sampleDistract(); }
         });
 
         /* ===================== 啟動 ===================== */
