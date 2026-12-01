@@ -1831,14 +1831,15 @@
           if (act === "save") { saveBankEdit(btn); return; }
           if (act === "addopt") {
             var form = item.querySelector(".bank-edit");
-            var rowCount = form.querySelectorAll(".bank-opt-row").length;
-            if (rowCount >= 6) return;
+            var rowEls = form.querySelectorAll(".bank-opt-row");
+            if (rowEls.length >= 6) return;
             var row = document.createElement("div");
             row.className = "bank-opt-row";
             row.innerHTML = '<input type="radio" name="beAns" aria-label="設為正確答案" />' +
               '<input type="text" value="" />' +
               '<button type="button" class="opt-x" data-act="delopt" aria-label="刪除此選項"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>';
-            form.querySelector(".bank-opt-row:last-of-type").after(row);
+            // 插到最後一個選項列之後（:last-of-type 會因尾部的保存列而匹配不到）
+            rowEls[rowEls.length - 1].after(row);
             row.querySelector('input[type=text]').focus();
             return;
           }
