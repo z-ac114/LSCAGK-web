@@ -17,6 +17,8 @@
       /* =====================================================================
          問答競技場 · 舞台設計 v2（ redesiged to design-system v5.2 ）
          · 一體式暗場劇院：加入 → 遊戲 → 結算全在 #181715 舞台上
+         · 修訂 2：獨立跑道（各自作答互不等待；排行榜顯示當前題號）、
+           對戰碼為 6 位數字、跑完成即新 session
          · 電壓 = 校徽紅 #d42522（焦點／計時／你的標記）；學校金 #c69a3a
            只留給分數語意（連擊・得分・正確答案・頒獎台）
          · 選項保留四色快辨（紅／金／梅紫／綠），改用系統色調、平面化陰影
@@ -104,6 +106,28 @@
         letter-spacing: -0.015em; color: var(--on-dark); text-align: center; margin: 0;
       }
       .join-sub { text-align: center; color: var(--on-dark-mute); font-size: 0.92rem; margin: -0.45rem 0 0.5rem; }
+      /* 建立／加入分段控制 */
+      .seg {
+        display: flex; gap: 4px; padding: 4px;
+        background: var(--stage-elev); border: 1px solid var(--hair-dark-soft); border-radius: 12px;
+      }
+      .seg-btn {
+        flex: 1; padding: 0.6rem 1rem; border: 0; border-radius: 9px; background: none;
+        color: var(--on-dark-mute); font: inherit; font-size: 0.95rem; font-weight: 700;
+        cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        transition: background 150ms ease, color 150ms ease;
+      }
+      .seg-btn:hover { color: var(--on-dark); }
+      .seg-btn.active { background: rgb(212 37 34 / 18%); color: var(--on-dark); box-shadow: inset 0 0 0 1px rgb(212 37 34 / 45%); }
+      .seg-btn:focus-visible { outline: 2px solid var(--v-red); outline-offset: 2px; }
+      .join-form { display: flex; flex-direction: column; gap: 0.8rem; }
+      .btn-block { width: 100%; }
+      .form-err { min-height: 1.2em; margin: 0; font-size: 0.88rem; color: var(--err-dark); text-align: center; }
+      .join-error {
+        margin: 0; padding: 0.6rem 0.9rem; border-radius: 10px; text-align: center; font-size: 0.9rem;
+        background: rgb(242 135 121 / 12%); border: 1px solid rgb(242 135 121 / 35%); color: var(--err-dark);
+      }
+      .join-foot { text-align: center; margin: 0.2rem 0 0; }
       .name-input {
         width: 100%; box-sizing: border-box; padding: 0.85rem 1.05rem;
         border: 1.5px solid var(--hair-dark); border-radius: 14px;
@@ -198,23 +222,8 @@
       .ans-btn.right { outline: 4px solid var(--gold); outline-offset: -4px; }
       .ans-btn.picked { outline: 3px solid rgb(250 249 245 / 90%); outline-offset: -3px; transform: scale(0.98); }
       .ans-btn.dim { opacity: 0.35; }
-      .submitted {
-        margin: auto 0; text-align: center; display: flex; flex-direction: column; gap: 0.6rem; align-items: center;
-      }
-      .submitted .big { font-family: "Noto Serif TC", serif; font-size: 1.75rem; font-weight: 500; color: var(--on-dark); }
-      .submitted p { color: var(--on-dark-mute); margin: 0; font-size: 0.94rem; }
-      .submitted .pick {
-        padding: 0.55rem 1.2rem; border-radius: 12px; border: 1px solid var(--hair-dark);
-        background: rgb(255 255 255 / 7%); color: var(--on-dark); font-weight: 700; max-width: 100%; box-sizing: border-box;
-      }
-      .spinner {
-        width: 30px; height: 30px; border-radius: 50%; margin-top: 0.6rem;
-        border: 3px solid rgb(250 249 245 / 18%); border-top-color: var(--v-red);
-        animation: spin 900ms linear infinite;
-      }
-      @keyframes spin { to { transform: rotate(360deg); } }
 
-      /* ===== 揭曉（判定 + 分佈 + 連擊） ===== */
+      /* ===== 揭曉（判定 + 連擊） ===== */
       .verdict { text-align: center; margin: 1rem 0 1.1rem; }
       .verdict .v-big {
         font-family: "Noto Serif TC", serif; font-size: clamp(2rem, 8vw, 2.7rem); font-weight: 500;
@@ -232,11 +241,6 @@
       body.flash-bad::after { background: radial-gradient(circle at 50% 55%, rgb(242 135 121 / 22%), transparent 62%); }
       @keyframes tintflash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
       .verdict .v-sub { color: var(--on-dark-mute); font-size: 1rem; margin: 0.35rem 0 0; font-variant-numeric: tabular-nums; }
-      .verdict .v-pts { color: var(--gold); font-weight: 700; }
-      .verdict .v-rank, .verdict .v-gap {
-        margin: 0.5rem 0 0; font-size: 0.98rem; color: var(--on-dark); font-variant-numeric: tabular-nums;
-      }
-      .verdict .v-gap { color: var(--on-dark-mute); margin-top: 0.25rem; }
       .v-streak {
         display: inline-flex; align-items: center; gap: 5px; margin-top: 0.6rem;
         padding: 0.32rem 0.85rem; border-radius: 9999px;
@@ -244,30 +248,9 @@
         color: var(--gold); font-weight: 700; font-size: 0.92rem;
         animation: chipin 300ms ease backwards;
       }
-      .rv-q {
-        font-family: "Noto Serif TC", serif; font-weight: 500; font-size: 1rem; line-height: 1.6;
-        color: rgb(250 249 245 / 85%); margin: 0.2rem 0 0.9rem; text-align: center;
-      }
-      .rv-opts { display: flex; flex-direction: column; gap: 0.5rem; }
-      .rv-opt {
-        position: relative; display: flex; align-items: center; gap: 0.7rem; overflow: hidden;
-        padding: 0.7rem 0.95rem; border-radius: 12px; font-size: 0.95rem; font-weight: 700; color: #fff;
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
-      }
-      .rv-opt .bar { position: absolute; inset: 0; width: 0; background: rgb(255 255 255 / 22%); transition: width 600ms cubic-bezier(0.22, 0.9, 0.36, 1); }
-      .rv-opt .lab { position: relative; flex: 1; min-width: 0; word-break: break-word; }
-      .rv-opt .cnt { position: relative; font-weight: 700; font-variant-numeric: tabular-nums; }
-      .rv-opt.correct { outline: 3px solid var(--gold); outline-offset: -3px; }
-      .rv-opt.correct .lab::after { content: "正確答案"; margin-left: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 9999px; background: var(--gold); color: #1f1e1b; font-size: 0.72rem; vertical-align: 1px; }
-      .rv-opt.mine { box-shadow: inset 0 0 0 2px rgb(250 249 245 / 55%), inset 0 1px 0 rgb(255 255 255 / 14%); }
-      .rv-opt.mine .lab::before { content: "你"; margin-right: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 9999px; background: rgb(250 249 245 / 22%); font-size: 0.72rem; }
-      .rv-red { background: #d42522; }
-      .rv-gold { background: var(--gold-deep); }
-      .rv-plum { background: #7d4273; }
-      .rv-green { background: #2f7a52; }
-      .interlude { margin: auto 0; text-align: center; display: flex; flex-direction: column; gap: 0.6rem; align-items: center; }
-      .interlude .big { font-family: "Noto Serif TC", serif; font-size: 1.75rem; font-weight: 500; color: var(--on-dark); }
-      .interlude p { color: var(--on-dark-mute); margin: 0; font-size: 0.92rem; }
+      /* 逐題回顧的 ✓／✗ */
+      .pk-ok { color: var(--ok-dark); }
+      .pk-no { color: var(--err-dark); }
 
       /* 畫面轉場 */
       .view-anim { animation: vfade 280ms ease; }
@@ -283,10 +266,9 @@
       @media (prefers-reduced-motion: reduce) {
         .view-anim, .board-row, .verdict .v-big, .ans-btn, .v-streak, .streak-chip, .play-glow-a, .play-glow-b,
         .pod .p-block, .shake, .join-box > *, .wait-player, .wait-dot, .btn-glow::after,
-        .lb-dot.on, .winner-banner { animation: none !important; transition: none !important; }
-        .timer-fill, .rv-opt .bar { transition: none !important; }
+        .winner-banner { animation: none !important; transition: none !important; }
+        .timer-fill { transition: none !important; }
         .timer-fill.low { animation: none !important; }
-        .spinner { animation-duration: 2.4s !important; }
         body.flash-good::after, body.flash-bad::after { display: none !important; }
       }
 
@@ -358,11 +340,8 @@
       .lb-me { color: var(--v-red); font-weight: 700; }
       .lb-pts { color: var(--on-dark); font-variant-numeric: tabular-nums; font-weight: 700; }
       .lb-meta { display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
-      .lb-done { color: var(--on-dark-mute); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
-      .lb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hair-dark); flex-shrink: 0; }
-      .lb-dot.on { background: var(--ok-dark); animation: lbdot-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1), lbdot 1.2s 480ms ease infinite alternate; }
-      @keyframes lbdot { from { opacity: 0.5; } to { opacity: 1; } }
-      @keyframes lbdot-pop { 0% { transform: scale(1); } 45% { transform: scale(1.9); } 100% { transform: scale(1); } }
+      .lb-q { color: var(--on-dark-mute); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+      .lb-q.done { color: var(--ok-dark); font-weight: 700; }
       .lb-combo { color: var(--gold); font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
       .lb-row.me-row { background: rgb(212 37 34 / 8%); border-radius: 8px; }
       /* 手機：排行榜橫向置頂 */
@@ -434,13 +413,6 @@
         border: 2px solid var(--v-red); opacity: 0; animation: ring 2.1s ease-out infinite;
       }
       @keyframes ring { 0% { transform: scale(1); opacity: 0.5; } 75%, 100% { transform: scale(1.16); opacity: 0; } }
-      .pts-pop { color: var(--ok-dark); font-weight: 700; font-variant-numeric: tabular-nums; }
-      .pick-list { margin: 0.9rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.86rem; }
-      .pick-list li { display: flex; align-items: center; gap: 0.5rem; color: var(--on-dark-mute); }
-      .pick-list .pk-opt { color: var(--on-dark); }
-      .pick-list .pk-pts { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--on-dark); }
-      .pick-list .pk-ok { color: var(--ok-dark); }
-      .pick-list .pk-no { color: var(--err-dark); }
       .review-item { border: 1px solid var(--hair-dark); border-radius: 12px; padding: 0.7rem 0.85rem; margin: 0 0 0.55rem; background: var(--stage-elev); }
       .review-item .rq { margin: 0 0 0.35rem; font-size: 0.9rem; color: var(--on-dark); font-weight: 600; }
       .review-item .rmeta { margin: 0.3rem 0 0; font-size: 0.78rem; color: var(--on-dark-mute); display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; }
@@ -488,12 +460,14 @@
         function sSet(k, v) { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} }
 
         var pin = sGet(K_PIN), playerId = sGet(K_ID), myName = sGet(K_NAME), mySeed = sGet(K_SEED);
-        var pendingSeed = ""; // 建立用對戰碼（自動生成；renderJoin 時重發）
+        var pendingSeed = ""; // 建立用對戰碼（6 位數字；自動生成，renderJoin 時重發）
         var serverOffset = 0;
         var answeredIndex = -1, chosen = -1;
         var pollTimer = null, pollBusy = false, failCount = 0;
         var lastRenderKey = "";
         var rafId = 0;
+        var lastBoard = null; // 最近一次 state 的排行榜（作答回應渲染 feedback 時沿用）
+        var FEEDBACK_MS = 1600; // 與 api/duel.js 一致：作答後結果停留
         var bank = null, bankPromise = null;
         var LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -542,8 +516,8 @@
           };
         }
         function randomSeed() {
-          var words = ["lion", "la Salle", "runner", "scholar", "old boys", "magnolia", "lap300", "quiz", "duel", "stage"];
-          return words[Math.floor(Math.random() * words.length)] + "-" + Math.floor(100 + Math.random() * 900);
+          // 對戰碼：6 位數字
+          return String(100000 + Math.floor(Math.random() * 900000));
         }
         function loadBank() {
           if (bankPromise) return bankPromise;
@@ -600,13 +574,14 @@
         }
         function boardHtml(board, total) {
           return (board || []).map(function (b, i) {
+            // 各自跑道：顯示每人當前題號（完成→✓）
+            var prog = b.done ? "✓" : "Q" + (b.curQ + 1) + "/" + total;
             return '<div class="lb-row' + (b.isMe ? " me-row" : "") + '">' +
               '<span class="lb-rank">' + (i + 1) + "</span>" +
               '<span class="lb-name' + (b.isMe ? " lb-me" : "") + '">' + esc(b.name) + (b.isMe ? "（你）" : "") + "</span>" +
               '<span class="lb-meta">' +
                 (b.streak >= 2 ? '<span class="lb-combo">連×' + b.streak + "</span>" : "") +
-                '<span class="lb-done">' + b.answeredCount + "/" + total + "</span>" +
-                '<span class="lb-dot' + (b.answeredCurrent ? " on" : "") + '" aria-hidden="true"></span>' +
+                '<span class="lb-q' + (b.done ? " done" : "") + '" title="' + (b.done ? "已完成" : "當前題號") + '">' + prog + "</span>" +
                 '<span class="lb-pts">' + b.score + "</span>" +
               "</span>" +
             "</div>";
@@ -642,13 +617,14 @@
         /* ---------- 加入／建立 ---------- */
         function renderJoin(msg, isErr) {
           stopTimerLoop();
-          pendingSeed = randomSeed(); // 對戰碼自動生成，建立者無須自訂
+          lastRenderKey = "join";
+          pendingSeed = randomSeed(); // 對戰碼（6 位數字）自動生成，建立者無須自訂
           var name = esc(sGet(K_NAME));
           setView(
             '<div class="join-box">' +
               '<div class="join-mark"><img src="/assets/agk-icon.png" alt="" width="56" height="56" /></div>' +
               '<h1 class="join-title">問答競技場</h1>' +
-              '<p class="join-sub">2–4 人實時對戰 · 同一對戰碼 · 同一份題目</p>' +
+              '<p class="join-sub">2–4 人實時對戰 · 各自作答互不等待 · 同一份題目</p>' +
               (msg ? '<p class="join-error" role="alert">' + esc(msg) + "</p>" : "") +
               '<div class="seg" role="tablist">' +
                 '<button type="button" class="seg-btn active" id="segCreate" aria-selected="true">建立對戰</button>' +
@@ -657,7 +633,7 @@
               '<form id="createPane" class="join-form">' +
                 '<input class="name-input" id="cName" maxlength="16" placeholder="你的名字" value="' + name + '" aria-label="你的名字" />' +
                 '<div class="code-ticket">' +
-                  '<div class="code-main"><span class="code-label">對戰碼（自動生成）</span>' +
+                  '<div class="code-main"><span class="code-label">對戰碼（6 位數字）</span>' +
                   '<span class="code-val" id="cSeedText">' + esc(pendingSeed) + "</span></div>" +
                   '<button type="button" class="rand-seed" id="randSeed" aria-label="換一個對戰碼">重抽</button>' +
                 "</div>" +
@@ -670,7 +646,7 @@
               "</form>" +
               '<form id="joinPane" class="join-form hidden">' +
                 '<input class="name-input" id="jName" maxlength="16" placeholder="你的名字" value="' + name + '" aria-label="你的名字" />' +
-                '<input class="name-input" id="jSeed" maxlength="16" placeholder="對方的對戰碼" aria-label="對戰碼" />' +
+                '<input class="name-input" id="jSeed" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="6 位數對戰碼" aria-label="對戰碼" />' +
                 '<button type="submit" class="btn primary btn-block">加入</button>' +
                 '<p class="form-err" id="jMsg" role="alert"></p>' +
               "</form>" +
@@ -725,7 +701,7 @@
           loadBank().then(function () {
             if (bank.length < count) throw new Error("題庫題數不足。");
             var questions = seededQuestions(seed, count);
-            return api("create", "POST", { seed: seed, name: name, count: count, spq: spq, questions: questions });
+            return api("create", "POST", { code: seed, name: name, count: count, spq: spq, questions: questions });
           }).then(function (d) {
             sSet(K_PIN, d.pin); sSet(K_ID, d.playerId); sSet(K_NAME, name); sSet(K_SEED, seed);
             pin = d.pin; playerId = d.playerId; myName = name; mySeed = seed;
@@ -752,8 +728,8 @@
           var msgEl = document.getElementById("jMsg");
           msgEl.textContent = "";
           if (!name) { formShake("joinPane"); msgEl.textContent = "請輸入名字。"; return; }
-          if (!seed) { formShake("joinPane"); msgEl.textContent = "請輸入對戰碼。"; return; }
-          api("join", "POST", { seed: seed, name: name }).then(function (d) {
+          if (!/^[0-9]{6}$/.test(seed)) { formShake("joinPane"); msgEl.textContent = "對戰碼必須是 6 位數字。"; return; }
+          api("join", "POST", { code: seed, name: name }).then(function (d) {
             sSet(K_PIN, d.pin); sSet(K_ID, d.playerId); sSet(K_NAME, name); sSet(K_SEED, seed);
             pin = d.pin; playerId = d.playerId; myName = name; mySeed = seed;
             answeredIndex = -1; chosen = -1; lastRenderKey = "";
@@ -767,6 +743,10 @@
         /* ---------- 等待室 ---------- */
         function renderWait(d) {
           stopTimerLoop();
+          // 只在名單／可開始狀態變化時重繪，避免每秒輪詢重播動畫
+          var waitKey = "wait:" + (d.players || []).join("|") + ":" + (d.canStart ? 1 : 0);
+          if (waitKey === lastRenderKey) return;
+          lastRenderKey = waitKey;
           var slots = "";
           (d.players || []).forEach(function (n, idx) {
             slots += '<div class="wait-player" style="animation-delay:' + idx * 60 + 'ms">' +
@@ -784,7 +764,7 @@
               '<p class="lobby-kicker">對戰房</p>' +
               '<div class="wait-ticket"><p class="wait-code">' + esc(mySeed) + "</p>" +
                 '<button type="button" class="rand-seed" id="copySeed">複製</button></div>' +
-              '<p class="wait-sub">' + d.total + " 題 · 每題 " + d.spq + " 秒 — 把對戰碼告訴對手</p>" +
+              '<p class="wait-sub">' + d.total + " 題 · 每題 " + d.spq + " 秒 — 把 6 位對戰碼告訴對手，開跑後各自作答</p>" +
               '<div class="wait-players">' + slots + "</div>" +
               (d.canStart
                 ? '<button type="button" class="btn primary btn-glow btn-block" id="startBtn">開始對戰</button>'
@@ -805,15 +785,13 @@
           });
         }
 
-        /* ---------- 題目 ---------- */
+        /* ---------- 題目（我的跑道） ---------- */
         function renderQuestion(d, initial) {
-          var key = "q:" + d.index + ":" + (d.me ? d.me.answered : 0);
+          var key = "q:" + d.index;
           if (!initial && key === lastRenderKey) { updateQuestion(d); return; }
-          var newQuestion = lastRenderKey.indexOf("q:" + d.index) !== 0;
           lastRenderKey = key;
-          answeredIndex = d.me && d.me.answered ? d.index : -1;
-          if (newQuestion) chosen = -1;
-          var locked = answeredIndex === d.index;
+          answeredIndex = -1; chosen = -1;
+          lastBoard = d.board || null;
           setView(
             '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
               "<div>" +
@@ -823,28 +801,21 @@
                   '<div class="timer-track" aria-hidden="true"><div class="timer-fill" id="timerFill"></div></div>' +
                   '<span class="t-num" id="tNum"></span></div>' +
                 '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
-                '<div class="answers" id="optList">' + optBtns(d.options, locked, locked ? chosen : -1, -1) + "</div>" +
-                (locked ? '<p class="wait-sub">已提交 — 等待其他玩家…</p>' : '<p class="wait-sub">答得愈快，分數愈高（滿 100 × 連擊倍率）</p>') +
+                '<div class="answers" id="optList">' + optBtns(d.options, false, -1, -1) + "</div>" +
+                '<p class="wait-sub" id="qHint">即答最高 1000 分 · 最後一刻 400 分 · 連擊加成</p>' +
               "</div>" +
               (d.board ? lbHtml(d.board, d.total) : "") +
-            "</div>", locked ? null : '[data-view-focus]');
+            "</div>", '[data-view-focus]');
           bindOptions(d);
           startTimerLoop(d.endsAt, d.spq);
           if (initial) announce("第 " + (d.index + 1) + " 題：" + d.q, true);
         }
 
         function updateQuestion(d) {
-          /* 只更新動態部分：排行榜、已答鎖定 */
+          /* 同一題的輪詢：只更新排行榜 */
+          lastBoard = d.board || lastBoard;
           var lb = app.querySelector(".lb");
           if (lb && d.board) lb.innerHTML = '<p class="lb-title">即時排行</p>' + boardHtml(d.board, d.total);
-          var locked = d.me && d.me.answered;
-          if (locked && answeredIndex !== d.index) {
-            answeredIndex = d.index;
-            var btns = app.querySelectorAll(".ans-btn");
-            btns.forEach(function (b) { b.disabled = true; });
-            var hint = app.querySelector(".wait-sub");
-            if (hint) hint.textContent = "已提交 — 等待其他玩家…";
-          }
         }
 
         function bindOptions(d) {
@@ -865,69 +836,94 @@
             b.disabled = true;
             if (Number(b.dataset.opt) === opt) b.classList.add("picked");
           });
-          var hint = app.querySelector(".wait-sub");
-          if (hint) hint.textContent = "已提交 — 等待其他玩家…";
-          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt }).catch(function (err) {
-            if (err.status === 400 && /時間已到|作答時間/.test(err.message)) return; // 逾時由輪詢處理
+          var hint = document.getElementById("qHint");
+          if (hint) hint.textContent = "已提交…";
+          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt }).then(function (r) {
+            if (r.already) { pollTick(); return; }
+            // 回應若遲到（輪詢已先推進畫面）→ 不回paint舊題，交給輪詢對齊
+            if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
+            // 不等輪詢：以回應即時渲染結果（自己的跑道，無須等待他人）
+            showFeedback(d, r);
+          }).catch(function (err) {
+            if (err.status === 400 && /作答時間|完成|切換/.test(err.message)) { pollTick(); return; }
+            // 畫面已被輪詢推進 → 不動作，避免錯誤地重啟舊題的按鈕
+            if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
             answeredIndex = -1; chosen = -1;
             var btns2 = app.querySelectorAll(".ans-btn");
             btns2.forEach(function (b) { b.disabled = false; b.classList.remove("picked"); });
-            var hint2 = app.querySelector(".wait-sub");
+            var hint2 = document.getElementById("qHint");
             if (hint2) hint2.textContent = err.message || "提交失敗，請再試。";
           });
         }
 
-        /* ---------- 揭示 ---------- */
-        function renderReveal(d, initial) {
-          var key = "r:" + d.index;
-          if (!initial && key === lastRenderKey) return;
+        /* ---------- 結果停留（答後即時回饋；FEEDBACK_MS 後自動下一題） ---------- */
+        function showFeedback(d, r) {
+          renderFeedback({
+            total: d.total, index: d.index, q: d.q, options: d.options,
+            correct: r.answer,
+            feedbackEndsAt: new Date(nowMs() + FEEDBACK_MS).toISOString(),
+            me: { option: chosen, correct: r.correct, points: r.points, score: r.score, streak: r.streak },
+            board: lastBoard
+          }, true);
+        }
+
+        function renderFeedback(d, initial) {
+          var key = "fb:" + d.index;
+          if (key === lastRenderKey) return; // 回應與輪詢擇一渲染，避免重播動畫
           lastRenderKey = key;
           stopTimerLoop();
           var opts = optBtns(d.options || [], true, d.me ? d.me.option : -1, d.correct);
-          var picks = (d.picks || []).map(function (p) {
-            return '<li><span class="' + (p.correct ? "pk-ok" : "pk-no") + '">' + (p.correct ? "✓" : "✗") + "</span>" +
-              '<span class="pk-opt">' + esc(p.name) + (p.isMe ? "（你）" : "") + "：" +
-              (p.option == null ? "未答" : esc((d.options || [])[p.option] || "")) + "</span>" +
-              '<span class="pk-pts">+' + p.points + " 分</span></li>";
-          }).join("");
           var meGood = d.me && d.me.correct;
+          var isLast = d.index >= d.total - 1;
           setView(
             '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
               "<div>" +
-                dotsHtml(d.total, d.index) +
-                '<div class="q-top"><span class="q-num">第 ' + (d.index + 1) + " / " + d.total + " 題 · 揭曉</span>" +
+                dotsHtml(d.total, d.index + 1) +
+                '<div class="q-top"><span class="q-num">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
                   (d.me ? streakChip(d.me.streak) : "") + "</div>" +
-                '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
+                '<div class="verdict" data-view-focus tabindex="-1">' +
+                  '<p class="v-big ' + (meGood ? "v-good" : "v-bad") + '">' +
+                    (meGood ? "答對 +" + d.me.points + " 分" : "未能得分") + "</p>" +
+                  '<p class="v-sub">現時 <strong>' + d.me.score + "</strong> 分</p>" +
+                "</div>" +
+                '<h2 class="q-text">' + esc(d.q) + "</h2>" +
                 '<div class="answers">' + opts + "</div>" +
-                (d.me
-                  ? '<p class="wait-sub">' + (meGood
-                      ? '<span class="pts-pop">答對 +' + d.me.points + " 分</span>"
-                      : "未能得分") +
-                    " · 現時 <strong>" + d.me.score + "</strong> 分</p>"
-                  : "") +
-                '<ul class="pick-list">' + picks + "</ul>" +
-                '<p class="wait-sub">下一題即將開始…</p>' +
+                '<p class="wait-sub">' + (isLast ? "正在結算…" : "下一題即將開始…") + "</p>" +
               "</div>" +
               (d.board ? lbHtml(d.board, d.total) : "") +
             "</div>");
+          // 結果停留結束 → 立即拉取下一題
+          var wait = Math.max(80, Date.parse(d.feedbackEndsAt) - nowMs() + 40);
+          window.setTimeout(function () { if (pin && playerId) pollTick(); }, wait);
           if (initial) {
-            announce(meGood ? "答對，加 " + d.me.points + " 分" : "未得分，正確答案是" + ((d.options || [])[d.correct] || ""), true);
+            announce(meGood ? "答對，加 " + d.me.points + " 分" : "未得分，正確答案是 " + ((d.options || [])[d.correct] || ""), true);
           }
         }
 
-        /* ---------- 結束 ---------- */
-        function renderEnded(d, initial) {
-          stopTimerLoop();
-          var key = "ended";
-          if (key === lastRenderKey && !initial) return;
-          lastRenderKey = key;
-          var banner = { win: "你勝出了！", lose: "落敗了…", tie: "平分秋色" }[d.result] || "對戰結束";
-          var cls = { win: "win", lose: "lose", tie: "tie" }[d.result] || "tie";
-          var standings = (d.standings || []).map(function (s, i) {
+        /* ---------- 我的跑道完成 ---------- */
+        function standingsHtml(standings) {
+          return (standings || []).map(function (s, i) {
             return '<li><span class="st-rank">' + (i + 1) + "</span>" +
               '<span class="lb-name' + (s.isMe ? " lb-me" : "") + '">' + esc(s.name) + (s.isMe ? "（你）" : "") + "</span>" +
               '<span class="st-score">' + s.score + "</span></li>";
           }).join("");
+        }
+
+        function renderFinished(d, initial) {
+          stopTimerLoop();
+          var key = "fin:" + (d.gameEnded ? 1 : 0);
+          if (key === lastRenderKey && !initial) { updateFinLive(d); return; }
+          lastRenderKey = key;
+          // 跑完成＝此裝置 session 結束：清 storage，重載頁面即回到加入頁（新 session）
+          [K_PIN, K_ID, K_SEED].forEach(function (k) { sSet(k, ""); });
+          var banner, cls;
+          if (d.gameEnded) {
+            banner = { win: "你勝出了！", lose: "落敗了…", tie: "平分秋色" }[d.result] || "對戰結束";
+            cls = { win: "win", lose: "lose", tie: "tie" }[d.result] || "tie";
+          } else {
+            banner = "你完成了！";
+            cls = "win";
+          }
           var review = (d.review || []).map(function (r, i) {
             var chips = (r.options || []).map(function (o, oi) {
               var mark = r.correct === oi ? " ✓" : "";
@@ -945,7 +941,8 @@
             "<div>" +
               '<p class="lobby-kicker">終局</p>' +
               '<p class="winner-banner ' + cls + '">' + banner + "</p>" +
-              '<ul class="standings">' + standings + "</ul>" +
+              '<p class="wait-sub" id="finSub"></p>' +
+              '<ul class="standings" id="finStandings">' + standingsHtml(d.standings) + "</ul>" +
               '<p class="wait-sub" style="margin-top: 1.2rem;">逐題回顧</p>' +
               review +
               '<div style="display:flex; gap: 0.6rem; margin-top: 1.1rem;">' +
@@ -953,12 +950,28 @@
                 '<a class="btn" href="/competition/" style="flex:1; display:inline-flex; align-items:center; justify-content:center;">返回</a>' +
               "</div>" +
             "</div>", "#againBtn");
+          updateFinLive(d);
           document.getElementById("againBtn").addEventListener("click", function () {
-            [K_PIN, K_ID, K_SEED].forEach(sSet);
             pin = playerId = mySeed = ""; lastRenderKey = "";
             renderJoin();
           });
           if (initial) announce(banner, true);
+        }
+
+        function updateFinLive(d) {
+          // 只更新會變的部分（standings／副標），不重播動畫
+          var ul = document.getElementById("finStandings");
+          if (ul && d.standings) ul.innerHTML = standingsHtml(d.standings);
+          var sub = document.getElementById("finSub");
+          if (!sub) return;
+          var myScore = d.me ? d.me.score : 0;
+          if (d.gameEnded) {
+            sub.textContent = "總分 " + myScore + " 分";
+          } else {
+            var rank = 1;
+            (d.standings || []).forEach(function (s, i) { if (s.isMe) rank = i + 1; });
+            sub.textContent = "總分 " + myScore + " 分 · 目前第 " + rank + " 名 — 等待其他玩家完成…";
+          }
         }
 
         /* ---------- 輪詢 ---------- */
@@ -967,9 +980,9 @@
           setConn("");
           if (d.now) serverOffset = Date.parse(d.now) - Date.now();
           if (d.status === "lobby") { renderWait(d); return; }
-          if (d.status === "question") { renderQuestion(d, lastRenderKey.indexOf("q:" + d.index) !== 0); return; }
-          if (d.status === "reveal") { renderReveal(d, lastRenderKey !== "r:" + d.index); return; }
-          if (d.status === "ended") { renderEnded(d, true); return; }
+          if (d.status === "question") { renderQuestion(d, lastRenderKey !== "q:" + d.index); return; }
+          if (d.status === "feedback") { lastBoard = d.board || lastBoard; renderFeedback(d, false); return; }
+          if (d.status === "finished") { renderFinished(d, lastRenderKey.indexOf("fin:") !== 0); return; }
         }
 
         function pollTick() {
@@ -980,7 +993,7 @@
             .catch(function (err) {
               if (err.status === 404) {
                 stopPolling();
-                [K_PIN, K_ID, K_SEED].forEach(sSet);
+                [K_PIN, K_ID, K_SEED].forEach(function (k) { sSet(k, ""); });
                 pin = playerId = mySeed = "";
                 renderJoin("找不到此對戰，可能已結束。", true);
                 return;
@@ -1018,6 +1031,14 @@
               var sec = Math.max(0, Math.ceil(remain / 1000));
               num.textContent = String(sec);
               num.classList.toggle("low", remain <= lowMs);
+            }
+            if (remain <= 0) {
+              // 逾窗：仍可作答（0 分），提示切換
+              var h = document.getElementById("qHint");
+              if (h && h.dataset.overdue !== "1") {
+                h.dataset.overdue = "1";
+                h.textContent = "已逾時 — 仍可作答，但本題不加分";
+              }
             }
             if (remain > -800) rafId = window.requestAnimationFrame(frame);
           }

@@ -3,6 +3,8 @@
 "use strict";
 
 process.env.SUPABASE_SERVICE_KEY = "test-key";
+process.env.ADMIN_USERNAME = "admin";
+process.env.ADMIN_PASSWORD = "test-pass";
 
 const http = require("http");
 const fs = require("fs");
@@ -37,7 +39,8 @@ async function fakeSb(p, options) {
   const representation = /return=representation/.test(String((options.headers || {}).Prefer || ""));
   const respond = (status, rows) => ({ ok: status < 400, status, text: async () => JSON.stringify(rows) });
   if (options.method === "POST") {
-    const row = Object.assign({ id: uuid() }, body);
+    // created_at 由資料庫 default now() 蓋章（與 tests/duel-api.test.js 相同；獨立跑道靠它鏈式推進）
+    const row = Object.assign({ id: uuid(), created_at: new Date().toISOString() }, body);
     db[table].push(row);
     return respond(201, representation ? [row] : []);
   }
@@ -49,10 +52,11 @@ async function fakeSb(p, options) {
   return respond(200, db[table].filter((r) => filters.every(([k, v]) => String(r[k]) === String(v))));
 }
 
-/* 以 fake sb 載入真正的 /api/duel */
+/* 以 fake sb 載入真正的 /api/duel 與 /api/admin */
 const adminUtil = require("../lib/admin-util");
 adminUtil.sb = fakeSb;
 const duelHandler = require("../api/duel.js");
+const adminHandler = require("../api/admin.js");
 
 const ROOT = path.join(__dirname, "..");
 const MIME = {
@@ -80,9 +84,16 @@ const server = http.createServer(async (req, res) => {
       req.url = u.pathname + u.search;
       return duelHandler(req, res);
     }
-    if (u.pathname === "/api/admin") { // 題庫覆寫層：空
-      res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ rows: [] }));
+    if (u.pathname === "/api/admin") {
+      if (req.method === "POST") {
+        req.body = await new Promise((resolve) => {
+          let d = "";
+          req.on("data", (c) => (d += c));
+          req.on("end", () => { try { resolve(d ? JSON.parse(d) : {}); } catch (e) { resolve({}); } });
+        });
+      }
+      req.url = u.pathname + u.search;
+      return adminHandler(req, res);
     }
     // 靜態檔
     let fp = path.join(ROOT, decodeURIComponent(u.pathname));

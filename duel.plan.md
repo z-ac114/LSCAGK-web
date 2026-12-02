@@ -1,6 +1,36 @@
 # duel.plan.md — 1v1 對戰模式（取代主持台遊戲）
 
 > 狀態：已完成（2026-12-01）。實作演進為 2–4 人多人對戰＋即時排行榜（MAX_PLAYERS_DUEL=4）。
+> 修訂 2（2026-12-02 已完成）：獨立作答跑道＋6 位數字對戰碼（見下方「修訂 2」）。
+>   測試：node tests/duel-api.test.js（85 斷言）；瀏覽器雙分頁全流程已驗證
+>   （各自作答同題各自計分、連擊 ×1.1/×1.2、排行榜 Qx/total、跑完成清 session、重載回加入頁、
+>   全域期限結算、未答題顯示「未答」）。
+>   附帶修復：(1) 終局畫面每秒重繪造成的「隨機刷新」；(2) forEach(sSet) 誤把陣列索引寫入
+>   sessionStorage（agkDuelId="1"/agkDuelSeed="2");(3) state 對無效 player 500
+>   （me.score on null）；(4) tests/duel-server.js 的 fake 未蓋 created_at 戳記。
+>   死碼清理：舊共用揭示流程的 .rv-*／.pick-list／.pts-pop／.submitted／.spinner／.interlude CSS。
+
+## 修訂 2：獨立跑道（self-paced runs）＋ 6 位數對戰碼
+
+需求：
+1. 各玩家自行作答、互不等待；兩人同時答對同一題各自計分（不再是共享 q_index 的全場推進）。
+2. 排行榜顯示各人「當前題號」（做到第幾題）。
+3. 計分：每題 base 上限 1000（即答）、最後一刻答對 400；連擊倍率照舊乘在 base 之上。
+4. 修掉終局畫面每秒重繪造成的「隨機刷新」；跑完成後重載頁面＝新 session（清 sessionStorage，不再回到舊結果頁）。
+5. 對戰碼由文字 seed 改為 6 位數字（建立時自動生成、重抽、撞碼換碼）。
+
+設計（零 schema 變更；已探測線上 DB：answers 有 created_at、players 無額外欄位）：
+- 每人跑道由自身 answers 鏈式推導：current q_index = 該玩家 answers 數（必須逐題作答才前進）。
+  - q0 窗 = games.q_started_at 起；q_i 窗 = 前一題 answer.created_at + FEEDBACK_MS(1600) 起，長 spq。
+  - 窗內答對：base = 400 + 600×(剩餘/窗長)；逾窗仍可作答但 0 分（必須作答才前進 → 無需逾時列）。
+  - 連擊倍率 = min(1 + 0.1×之前連對數, 2)，乘於 base。
+- games.status：lobby → question（開跑）→ ended（所有人完成，或全域期限 q_started_at + 題數×(spq+FEEDBACK+寬限)+緩衝）。
+- state 回應改為「我的視角」階段：lobby / question / feedback（剛作答的結果＋正解，FEEDBACK_MS 內）/ finished（我跑完：即時 standings＋逐題回顧）。
+- 排行榜列：名次、姓名、分數、當前題號 Qx/total（完成→✓）、連擊。
+- 對戰碼：client randomSeed() 生成 6 位數；create/join 驗證 /^\d{6}$/；pin=碼本身；seededQuestions 以碼為 seed。
+- 前端：作答回應即時渲染 feedback（不等 1s 輪詢）；beat 結束後立即 poll 下一題；finished 進入即清
+  sessionStorage（K_PIN/K_ID/K_SEED）→ 重載落回加入頁；finished/lobby 畫面只增量更新，杜绝動畫重播假象。
+
 > UI 修訂（2026-12-02）：改名「多人對戰」；對戰碼改為自動生成（不可自訂，撞碼自動換新碼重試）；
 > 選項改用 A–D 字母章、對戰碼票券樣式、排行榜獎牌名次、主要行動光環；計時條改 scaleX（免重排）。
 > 測試：node tests/duel-api.test.js（66 斷言）；瀏覽器雙分頁全流程已驗證。
