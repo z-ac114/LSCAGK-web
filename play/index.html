@@ -226,9 +226,6 @@
       .ans-btn.bad { outline: 4px solid var(--err-dark); outline-offset: -4px; filter: saturate(0.7) brightness(0.85); }
       .ans-btn.picked { outline: 3px solid rgb(250 249 245 / 90%); outline-offset: -3px; transform: scale(0.98); }
 
-      /* ===== 即時回饋要點（單人式） ===== */
-      .pts-good { color: var(--ok-dark); font-weight: 700; }
-      .pts-bad { color: var(--err-dark); font-weight: 700; }
       @keyframes vpop { 0% { transform: scale(0.72); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
       /* 揭曉全螢幕色調閃動（正確＝綠／錯誤＝紅） */
       body.flash-good::after, body.flash-bad::after {
@@ -465,7 +462,7 @@
         var lastRenderKey = "";
         var rafId = 0;
         var lastBoard = null; // 最近一次 state 的排行榜（作答回應渲染 feedback 時沿用）
-        var FEEDBACK_MS = 1000; // 與 api/duel.js 一致：作答後結果停留（單人式節奏）
+        var FEEDBACK_MS = 600; // 與 api/duel.js 一致：作答後結果停留（單人式節奏）
         var bank = null, bankPromise = null;
         var LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -865,7 +862,7 @@
           }, true);
         }
 
-        /* ---------- 即時回饋（單人式：按鍵變色＋要點條，不自開新畫面） ---------- */
+        /* ---------- 即時回饋（單人式：只以按鍵變色表達，不分開顯示分數、不停流） ---------- */
         function renderFeedback(d, initial) {
           var key = "fb:" + d.index;
           if (key === lastRenderKey) return; // 回應與輪詢擇一渲染，避免重播動畫
@@ -873,15 +870,6 @@
           stopTimerLoop();
           var opts = optBtns(d.options || [], true, d.me ? d.me.option : -1, d.correct);
           var meGood = d.me && d.me.correct;
-          var isLast = d.index >= d.total - 1;
-          var strip;
-          if (meGood) {
-            strip = '<span class="pts-good">答對 +' + d.me.points + " 分</span> · 現時 <strong>" + d.me.score + "</strong> 分";
-          } else if (d.timeout) {
-            strip = '<span class="pts-bad">時間到</span> · 正確答案：' + esc((d.options || [])[d.correct] || "") + " · 不加分";
-          } else {
-            strip = '<span class="pts-bad">未能得分</span> · 正確答案：' + esc((d.options || [])[d.correct] || "");
-          }
           setView(
             '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
               "<div>" +
@@ -890,15 +878,15 @@
                   (d.me ? streakChip(d.me.streak) : "") + "</div>" +
                 '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
                 '<div class="answers">' + opts + "</div>" +
-                '<p class="wait-sub" id="qHint">' + strip + " · " + (isLast ? "正在結算…" : "下一題即將開始…") + "</p>" +
+                '<p class="wait-sub" id="qHint"></p>' +
               "</div>" +
               (d.board ? lbHtml(d.board, d.total) : "") +
             "</div>");
-          // 結果停留期間每 300ms 拉一次，直到伺服器推進（避免 1s 輪詢量化延遲吃掉作答時間）
+          // 結果停留期間每 200ms 拉一次，直到伺服器推進（避免輪詢量化延遲吃掉作答時間）
           var fbPoll = window.setInterval(function () {
             if (!pin || !playerId || lastRenderKey !== key) { window.clearInterval(fbPoll); return; }
             pollTick();
-          }, 300);
+          }, 200);
           if (initial) {
             announce(meGood ? "答對，加 " + d.me.points + " 分" : d.timeout ? "時間到，正確答案是 " + ((d.options || [])[d.correct] || "") : "未得分，正確答案是 " + ((d.options || [])[d.correct] || ""), true);
           }

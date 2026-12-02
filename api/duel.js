@@ -17,8 +17,8 @@
 const { readBody, json, serviceHeaders, sb, UUID_RE } = require("../lib/admin-util");
 const { fetchGame, rateLimit, sanitizeQuestion } = require("../lib/game-util");
 
-const FEEDBACK_MS = 1000;        // 作答／逾時後的結果停留（單人式即時回饋節奏）
-const SETTLE_MS = 1000;          // 結果停留後的渲染緩衝——下一題計時窗自此起才開走（計時誠實）
+const FEEDBACK_MS = 600;         // 作答／逾時後的結果停留（單人式節奏；按鍵變色即回饋）
+const SETTLE_MS = 300;           // 結果停留後的渲染緩衝——下一題計時窗自此起才開走（計時誠實）
 const MAX_PLAYERS_DUEL = 4;
 const MIN_PLAYERS_START = 2;
 const MIN_COUNT = 1, MAX_COUNT = 50;
