@@ -1116,7 +1116,6 @@
     <div class="quiz-toast" id="toast" role="status"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="/competition/guoqing.js"></script>
     <script>
       (function () {
         "use strict";
@@ -2033,8 +2032,7 @@
         function bankLoaded() {
           return bankOrEmpty("GQ_QUESTION_BANK").length > 0;
         }
-        // 保險機制：若靜態 <script> 因任何原因（路徑、快取）未載入題庫，
-        // 動態再嘗試一次以絕對路徑載入。
+        // 後備機制：靜態題庫檔＋雲端覆寫層（/api/bank 失效時才走）
         function fetchBankOverrides(cb) {
           fetch("/api/admin?op=bank-override", { cache: "no-store" })
             .then(function (r) { return r.ok ? r.json() : { rows: [] }; })
@@ -2071,7 +2069,7 @@
             else bankArr.push(entry);
           });
         }
-        function ensureBank(done) {
+        function legacyEnsureBank(done) {
           function finish(ok) {
             fetchBankOverrides(function (rows) {
               applyBankOverrideRows(window.GQ_QUESTION_BANK, rows, "__gqOverridesApplied");
@@ -2084,6 +2082,18 @@
           s.onload = function () { finish(bankLoaded()); };
           s.onerror = function () { done(false); };
           document.head.appendChild(s);
+        }
+        // 主路徑：單一來源 API——Supabase 覆寫層已於伺服器端合併進基底並去重
+        function ensureBank(done) {
+          fetch("/api/bank", { cache: "no-store" })
+            .then(function (r) { if (!r.ok) throw new Error("bank api " + r.status); return r.json(); })
+            .then(function (d) {
+              var rows = (d && d.rows) || [];
+              if (!rows.length) throw new Error("題庫空");
+              window.GQ_QUESTION_BANK = rows;
+              done(bankLoaded());
+            })
+            .catch(function () { legacyEnsureBank(done); });
         }
         function refreshLobby() {
           // 遊戲已開跑：不得重建 QUESTIONS——遲到的題庫覆寫回呼會重新洗牌，
@@ -2101,7 +2111,9 @@
             console.error("題庫載入失敗：GQ_QUESTION_BANK 未載入或內容為空。");
           }
         }
-        refreshLobby();
+        $("lobbyCount").textContent = "…";
+        $("lobbyError").textContent = "題庫載入中…";
+        $("lobbyError").classList.remove("hidden");
         ensureBank(function () {
           refreshLobby();
         });

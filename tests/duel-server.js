@@ -12,7 +12,7 @@ const path = require("path");
 const { URL } = require("url");
 
 /* in-memory Supabase fake（與 tests/duel-api.test.js 相同） */
-const db = { games: [], players: [], answers: [] };
+const db = { games: [], players: [], answers: [], question_overrides: [] };
 let uuidSeq = 0;
 function uuid() {
   uuidSeq++;
@@ -52,11 +52,12 @@ async function fakeSb(p, options) {
   return respond(200, db[table].filter((r) => filters.every(([k, v]) => String(r[k]) === String(v))));
 }
 
-/* 以 fake sb 載入真正的 /api/duel 與 /api/admin */
+/* 以 fake sb 載入真正的 /api/duel、/api/bank 與 /api/admin */
 const adminUtil = require("../lib/admin-util");
 adminUtil.sb = fakeSb;
 const duelHandler = require("../api/duel.js");
 const adminHandler = require("../api/admin.js");
+const bankHandler = require("../api/bank.js");
 
 const ROOT = path.join(__dirname, "..");
 const MIME = {
@@ -71,6 +72,10 @@ const MIME = {
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://localhost");
   try {
+    if (u.pathname === "/api/bank") {
+      req.url = u.pathname + u.search;
+      return bankHandler(req, res);
+    }
     if (u.pathname === "/api/duel") {
       let body = {};
       if (req.method === "POST") {

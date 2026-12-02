@@ -522,36 +522,51 @@
         }
         function loadBank() {
           if (bankPromise) return bankPromise;
-          bankPromise = Promise.all([
-            fetch("/competition/guoqing.js", { cache: "no-store" }).then(function (r) {
-              if (!r.ok) throw new Error("無法載入題庫");
-              return r.text();
-            }),
-            fetch("/api/admin?op=bank-override", { cache: "no-store" })
-              .then(function (r) { return r.ok ? r.json() : { rows: [] }; })
-              .catch(function () { return { rows: [] }; })
-          ]).then(function (results) {
-            var lines = results[0].split("\n");
-            var list = [];
-            for (var i = 0; i < lines.length; i++) {
-              var t = lines[i].trim();
-              if (t.indexOf('{"q"') !== 0) continue;
-              try {
-                var obj = JSON.parse(t.replace(/,\s*$/, ""));
-                if (obj && Array.isArray(obj.options) && obj.options.length >= 2) list.push(obj);
-              } catch (e) { /* 跳過壞行 */ }
-            }
-            var overrides = {};
-            ((results[1] && results[1].rows) || []).forEach(function (row) {
-              if (row && !row.deleted && Array.isArray(row.options) && row.options.length) overrides[row.q] = row;
+          // 主路徑：單一來源 API（Supabase 覆寫層已於伺服器端合併＋去重）
+          bankPromise = fetch("/api/bank", { cache: "no-store" })
+            .then(function (r) {
+              if (!r.ok) throw new Error("題庫 API " + r.status);
+              return r.json();
+            })
+            .then(function (d) {
+              var rows = (d && d.rows) || [];
+              if (!rows.length) throw new Error("題庫空");
+              bank = rows;
+              return bank;
+            })
+            .catch(function () {
+              // 後備：靜態題庫檔＋雲端覆寫層（原機制）
+              return Promise.all([
+                fetch("/competition/guoqing.js", { cache: "no-store" }).then(function (r) {
+                  if (!r.ok) throw new Error("無法載入題庫");
+                  return r.text();
+                }),
+                fetch("/api/admin?op=bank-override", { cache: "no-store" })
+                  .then(function (r) { return r.ok ? r.json() : { rows: [] }; })
+                  .catch(function () { return { rows: [] }; })
+              ]).then(function (results) {
+                var lines = results[0].split("\n");
+                var list = [];
+                for (var i = 0; i < lines.length; i++) {
+                  var t = lines[i].trim();
+                  if (t.indexOf('{"q"') !== 0) continue;
+                  try {
+                    var obj = JSON.parse(t.replace(/,\s*$/, ""));
+                    if (obj && Array.isArray(obj.options) && obj.options.length >= 2) list.push(obj);
+                  } catch (e) { /* 跳過壞行 */ }
+                }
+                var overrides = {};
+                ((results[1] && results[1].rows) || []).forEach(function (row) {
+                  if (row && !row.deleted && Array.isArray(row.options) && row.options.length) overrides[row.q] = row;
+                });
+                list.forEach(function (item) {
+                  var ov = overrides[item.q];
+                  if (ov && typeof ov.c === "number" && ov.c < ov.options.length) { item.options = ov.options; item.c = ov.c; }
+                });
+                bank = list;
+                return bank;
+              });
             });
-            list.forEach(function (item) {
-              var ov = overrides[item.q];
-              if (ov && typeof ov.c === "number" && ov.c < ov.options.length) { item.options = ov.options; item.c = ov.c; }
-            });
-            bank = list;
-            return bank;
-          });
           return bankPromise;
         }
         function seededQuestions(seed, n) {
