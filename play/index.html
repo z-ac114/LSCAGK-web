@@ -166,10 +166,17 @@
       .leave:focus-visible { outline: 2px solid rgb(250 249 245 / 85%); outline-offset: 2px; border-radius: 6px; }
 
       /* ===== 題目（舞台） ===== */
-      .dots { display: flex; gap: 5px; justify-content: center; margin: 0.3rem 0 0.9rem; flex-wrap: wrap; }
-      .dot { width: 7px; height: 7px; border-radius: 9999px; background: rgb(250 249 245 / 22%); transition: width 200ms ease, background 200ms ease; }
-      .dot.done { background: var(--v-red); }
-      .dot.cur { background: var(--on-dark); width: 22px; }
+      .prog { height: 5px; border-radius: 9999px; background: rgb(255 255 255 / 10%); overflow: hidden; margin: 0.5rem 0 0.7rem; }
+      .prog-fill { height: 100%; width: 0; border-radius: 9999px; background: linear-gradient(90deg, var(--v-red), #e05a57); transition: width 300ms cubic-bezier(0.22, 0.9, 0.36, 1); }
+      .verdict-row { display: flex; justify-content: center; margin: 0 0 0.9rem; }
+      .vchip {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 0.45rem 1.1rem; border-radius: 9999px;
+        font-weight: 800; font-size: 1.05rem; letter-spacing: 0.02em;
+        animation: vpop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .vchip.good { color: var(--ok-dark); background: rgb(123 211 154 / 14%); border: 1.5px solid rgb(123 211 154 / 45%); }
+      .vchip.bad { color: var(--err-dark); background: rgb(242 135 121 / 12%); border: 1.5px solid rgb(242 135 121 / 40%); }
       .q-top { display: flex; align-items: center; gap: 0.85rem; margin: 0.45rem 0 0.7rem; }
       .q-num { color: var(--on-dark-mute); font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .streak-chip {
@@ -265,8 +272,8 @@
       @media (prefers-reduced-motion: reduce) {
         .view-anim, .board-row, .ans-btn, .v-streak, .streak-chip, .play-glow-a, .play-glow-b,
         .pod .p-block, .shake, .join-box > *, .wait-player, .wait-dot, .btn-glow::after,
-        .winner-banner { animation: none !important; transition: none !important; }
-        .timer-fill { transition: none !important; }
+        .winner-banner, .vchip, .lb-row.rise, .lb-row.drop { animation: none !important; transition: none !important; }
+        .timer-fill, .prog-fill { transition: none !important; }
         .timer-fill.low { animation: none !important; }
         body.flash-good::after, body.flash-bad::after { display: none !important; }
       }
@@ -345,14 +352,32 @@
       .lb-q.done { color: var(--ok-dark); font-weight: 700; }
       .lb-combo { color: var(--gold); font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
       .lb-row.me-row { background: rgb(212 37 34 / 8%); border-radius: 8px; }
-      /* 手機／窄欄：排行榜橫向置頂 */
+      /* 超越動畫：名次上升＝金脈衝、下降＝暗脈衝 */
+      .lb-row.rise { animation: lb-rise 1.5s cubic-bezier(0.22, 0.9, 0.36, 1); }
+      .lb-row.drop { animation: lb-drop 1.5s ease; }
+      @keyframes lb-rise {
+        0% { background: rgb(198 154 58 / 32%); transform: translateY(-3px); }
+        60% { background: rgb(198 154 58 / 14%); }
+        100% { background: transparent; transform: none; }
+      }
+      @keyframes lb-drop {
+        0% { background: rgb(242 135 121 / 16%); }
+        100% { background: transparent; }
+      }
+      /* 手機／窄欄：排行榜化為單行橫向膠囊列（平衡版面），題目欄為主體 */
       @media (max-width: 899px) {
-        .duel-grid.lb-on { display: block; }
-        .lb { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; align-items: center; padding: 0.55rem 0.7rem; }
+        .duel-grid.lb-on { display: flex; flex-direction: column; }
+        .duel-grid.lb-on > .lb { order: 3; }
+        .lb { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; align-items: center;
+              padding: 0.5rem 0.6rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        .lb::-webkit-scrollbar { display: none; }
         .lb-title { display: none; }
-        .lb-row { border-top: 0; padding: 0.1rem 0; flex: 1 1 46%; font-size: 0.8rem; }
+        .lb-row { border-top: 0; padding: 0.32rem 0.6rem; flex: 0 0 auto; font-size: 0.8rem;
+                  background: var(--stage-elev-2); border-radius: 9999px; border: 1px solid var(--hair-dark-soft); }
         .lb-rank { width: 1.15rem; height: 1.15rem; font-size: 0.62rem; }
-        .lb-name { max-width: 5.5rem; }
+        .lb-name { max-width: 4.8rem; }
+        .lb-row.me-row { border-color: rgb(212 37 34 / 45%); }
+        .lb-row.rise { border-color: rgb(198 154 58 / 60%); }
       }
       /* 對戰碼票券：自動生成，建立者無須自訂 */
       .code-ticket {
@@ -588,11 +613,27 @@
             if (el) { el.setAttribute("tabindex", "-1"); try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
           }
         }
+        /* 進度：細長整條（取代圓點） */
+        function progHtml(total, index) {
+          var pct = Math.max(0, Math.min(100, (index / total) * 100));
+          return '<div class="prog" aria-hidden="true"><div class="prog-fill" style="width:' + pct.toFixed(1) + '%"></div></div>';
+        }
+        /* 排行榜超越動畫：與上次名次比較，升＝金脈衝、降＝暗脈衝 */
+        var prevRanks = null;
         function boardHtml(board, total) {
+          var moves = {};
+          if (prevRanks) {
+            (board || []).forEach(function (b, i) {
+              var prev = prevRanks[b.name];
+              if (prev != null && prev !== i) moves[b.name] = prev > i ? " rise" : " drop";
+            });
+          }
+          prevRanks = {};
+          (board || []).forEach(function (b, i) { prevRanks[b.name] = i; });
           return (board || []).map(function (b, i) {
             // 各自跑道：顯示每人當前題號（完成→✓）
             var prog = b.done ? "✓" : "Q" + (b.curQ + 1) + "/" + total;
-            return '<div class="lb-row' + (b.isMe ? " me-row" : "") + '">' +
+            return '<div class="lb-row' + (b.isMe ? " me-row" : "") + (moves[b.name] || "") + '">' +
               '<span class="lb-rank">' + (i + 1) + "</span>" +
               '<span class="lb-name' + (b.isMe ? " lb-me" : "") + '">' + esc(b.name) + (b.isMe ? "（你）" : "") + "</span>" +
               '<span class="lb-meta">' +
@@ -617,13 +658,6 @@
               '<span class="shp" aria-hidden="true">' + (LETTERS[i] || i + 1) + "</span>" +
               '<span class="txt">' + esc(o) + "</span></button>";
           }).join("");
-        }
-        function dotsHtml(total, index) {
-          var dots = [];
-          for (var di = 0; di < total; di++) {
-            dots.push('<span class="dot' + (di < index ? " done" : di === index ? " cur" : "") + '"></span>');
-          }
-          return '<div class="dots" aria-hidden="true">' + dots.join("") + "</div>";
         }
         function streakChip(streak) {
           if (!streak || streak < 2) return "";
@@ -655,7 +689,7 @@
                 "</div>" +
                 '<div class="settings-row">' +
                   '<label>題數<input id="cCount" type="number" min="1" max="50" value="10" inputmode="numeric" /></label>' +
-                  '<label>秒／題（逾時跳題）<input id="cSpq" type="number" min="3" max="30" value="15" inputmode="numeric" /></label>' +
+                  '<label>秒／題（作答時間）<input id="cSpq" type="number" min="3" max="30" value="5" inputmode="numeric" /></label>' +
                 "</div>" +
                 '<button type="submit" class="btn primary btn-block">建立並等待</button>' +
                 '<p class="form-err" id="cMsg" role="alert"></p>' +
@@ -707,7 +741,7 @@
           var name = document.getElementById("cName").value.trim();
           var seed = pendingSeed;
           var count = parseInt(document.getElementById("cCount").value, 10) || 10;
-          var spq = parseInt(document.getElementById("cSpq").value, 10) || 15;
+          var spq = parseInt(document.getElementById("cSpq").value, 10) || 5;
           var msgEl = document.getElementById("cMsg");
           msgEl.textContent = "";
           if (!name) { formShake("createPane"); msgEl.textContent = "請輸入名字。"; return; }
@@ -756,19 +790,19 @@
           });
         }
 
-        /* ---------- 等待室 ---------- */
+        /* ---------- 等待室（就緒制：全員就緒自動開跑） ---------- */
         function renderWait(d) {
           stopTimerLoop();
-          // 只在名單／可開始狀態變化時重繪，避免每秒輪詢重播動畫
-          var waitKey = "wait:" + (d.players || []).join("|") + ":" + (d.canStart ? 1 : 0);
+          // 只在名單／就緒狀態變化時重繪，避免每秒輪詢重播動畫
+          var waitKey = "wait:" + (d.players || []).map(function (p) { return p.name + (p.ready ? "✓" : "·"); }).join("|") + ":" + (d.meReady ? 1 : 0);
           if (waitKey === lastRenderKey) return;
           lastRenderKey = waitKey;
           var slots = "";
-          (d.players || []).forEach(function (n, idx) {
+          (d.players || []).forEach(function (p, idx) {
             slots += '<div class="wait-player" style="animation-delay:' + idx * 60 + 'ms">' +
-              '<span class="wp-ava" aria-hidden="true">' + esc(String(n).trim().charAt(0) || "?") + "</span>" +
-              "<span>" + esc(n) + (n === myName ? "（你）" : "") + "</span>" +
-              '<span class="wp-ok" aria-hidden="true">✓</span></div>';
+              '<span class="wp-ava" aria-hidden="true">' + esc(String(p.name).trim().charAt(0) || "?") + "</span>" +
+              "<span>" + esc(p.name) + (p.isMe ? "（你）" : "") + "</span>" +
+              '<span class="wp-ok' + (p.ready ? "" : " pending") + '" aria-hidden="true">' + (p.ready ? "✓ 已就緒" : "…未就緒") + "</span></div>";
           });
           for (var i = (d.players || []).length; i < (d.maxPlayers || 4); i++) {
             slots += '<div class="wait-player wp-slot">' +
@@ -780,22 +814,26 @@
               '<p class="lobby-kicker">對戰房</p>' +
               '<div class="wait-ticket"><p class="wait-code">' + esc(mySeed) + "</p>" +
                 '<button type="button" class="rand-seed" id="copySeed">複製</button></div>' +
-              '<p class="wait-sub">' + d.total + " 題 · 每題 " + d.spq + " 秒 — 把 6 位對戰碼告訴對手，開跑後各自作答</p>" +
+              '<p class="wait-sub">' + d.total + " 題 · 每題 " + d.spq + " 秒 — 把 6 位對戰碼告訴對手，全員就緒即自動開跑</p>" +
               '<div class="wait-players">' + slots + "</div>" +
-              (d.canStart
-                ? '<button type="button" class="btn primary btn-glow btn-block" id="startBtn">開始對戰</button>'
-                : '<button type="button" class="btn btn-block" disabled>等待對手…（2 人可開始）</button>') +
+              (d.meReady
+                ? '<button type="button" class="btn btn-block" disabled>✓ 已就緒 — 等待其他玩家…</button>'
+                : '<button type="button" class="btn primary btn-glow btn-block" id="readyBtn">就緒</button>') +
               '<p class="wait-sub"><a class="leave" href="/competition/">離開</a></p>' +
-            "</div>", d.canStart ? "#startBtn" : null);
+            "</div>", d.meReady ? null : "#readyBtn");
           var copyBtn = document.getElementById("copySeed");
           if (copyBtn) copyBtn.addEventListener("click", function () {
             try { navigator.clipboard.writeText(mySeed); copyBtn.textContent = "已複製"; } catch (e) {}
           });
-          var startBtn = document.getElementById("startBtn");
-          if (startBtn) startBtn.addEventListener("click", function () {
-            startBtn.disabled = true;
-            api("start", "POST", { pin: pin, player: playerId }).catch(function (err) {
-              startBtn.disabled = false;
+          var readyBtn = document.getElementById("readyBtn");
+          if (readyBtn) readyBtn.addEventListener("click", function () {
+            readyBtn.disabled = true;
+            readyBtn.textContent = "就緒中…";
+            api("ready", "POST", { pin: pin, player: playerId }).then(function () {
+              pollTick(); // 立即反映就緒狀態／自動開跑
+            }).catch(function (err) {
+              readyBtn.disabled = false;
+              readyBtn.textContent = "就緒";
               if (err.status !== 400) setConn(err.message);
             });
           });
@@ -811,7 +849,7 @@
           setView(
             '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
               "<div>" +
-                dotsHtml(d.total, d.index) +
+                progHtml(d.total, d.index) +
                 '<div class="q-top"><span class="q-num">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
                   (d.me ? streakChip(d.me.streak) : "") +
                   '<div class="timer-track" aria-hidden="true"><div class="timer-fill" id="timerFill"></div></div>' +
@@ -892,13 +930,18 @@
           stopTimerLoop();
           var opts = optBtns(d.options || [], true, d.me ? d.me.option : -1, d.correct);
           var meGood = d.me && d.me.correct;
+          // 對／錯要點（必顯示）：答對＋得分／答錯／時間到
+          var chip = meGood
+            ? '<span class="vchip good">✓ 答對 +' + d.me.points + "</span>"
+            : (d.timeout ? '<span class="vchip bad">✗ 時間到</span>' : '<span class="vchip bad">✗ 答錯</span>');
           setView(
             '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
               "<div>" +
-                dotsHtml(d.total, d.index + 1) +
+                progHtml(d.total, d.index + 1) +
                 '<div class="q-top"><span class="q-num">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
                   (d.me ? streakChip(d.me.streak) : "") + "</div>" +
                 '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
+                '<div class="verdict-row">' + chip + "</div>" +
                 '<div class="answers">' + opts + "</div>" +
                 '<p class="wait-sub" id="qHint"></p>' +
               "</div>" +

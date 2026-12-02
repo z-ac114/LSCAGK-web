@@ -446,6 +446,30 @@
         color: #2e7d32;
       }
 
+      /* ---------- 題目回報 ---------- */
+      .q-report { margin-top: 0.55rem; }
+      .q-report-link {
+        background: none; border: 0; padding: 0.15rem 0; cursor: pointer;
+        color: var(--muted); font: inherit; font-size: 0.8rem;
+        text-decoration: underline; text-underline-offset: 3px;
+      }
+      .q-report-link:hover { color: var(--red); }
+      .q-report-link.done { color: #2e7d32; text-decoration: none; cursor: default; }
+      .dark-mode .q-report-link.done { color: #7bd39a; }
+      .q-report-form { margin-top: 0.55rem; display: flex; flex-direction: column; gap: 0.45rem; text-align: left; }
+      .q-report-form .q-report-label { font-size: 0.78rem; color: var(--muted); }
+      .q-report-form input, .q-report-form textarea {
+        width: 100%; box-sizing: border-box; padding: 0.5rem 0.7rem; border-radius: 10px;
+        border: 1.5px solid #d9dbe1; background: #fff; color: var(--text);
+        font: inherit; font-size: 0.9rem;
+      }
+      .dark-mode .q-report-form input, .dark-mode .q-report-form textarea {
+        background: #1c1f27; border-color: #454b59;
+      }
+      .q-report-form input:focus, .q-report-form textarea:focus { outline: 2px solid var(--red); outline-offset: 1px; border-color: transparent; }
+      .q-report-form textarea { min-height: 4rem; resize: vertical; }
+      .q-report-actions { display: flex; gap: 0.5rem; }
+
       /* ---------- 法例出處解說（答錯時，無限練習） ---------- */
       .q-explain {
         margin-top: 1.1rem;
@@ -1061,6 +1085,7 @@
                 <div class="q-question" id="questionText"></div>
                 <img class="q-img" id="questionImg" alt="題目圖片" style="display:none" />
                 <div class="q-options" id="optionsList"></div>
+                <div class="q-report" id="reportBox"></div>
                 <div class="q-explain hidden" id="explainBox" aria-live="polite"></div>
                 <div class="q-nav">
                   <button type="button" class="btn-ghost" id="prevBtn">上一題</button>
@@ -1422,6 +1447,7 @@
           });
 
           renderExplain(item);
+          renderReport(item);
 
           $("prevBtn").disabled = idx === 0;
           // 3 分鐘模式：未作答不可跳題
@@ -2009,6 +2035,64 @@
             }
           }
           return sourceLookup[normalizeText(qText)] || null;
+        }
+
+        /* ===================== 題目回報 ===================== */
+        var reportOpen = false;
+        var reportLastIdx = -1;
+        var reportDraft = { answer: "", reason: "", source: "" };
+        var reportDoneKeys = [];
+        function reportKey(item) { return normalizeText(item.q); }
+        function renderReport(item) {
+          var box = $("reportBox");
+          if (!box) return;
+          if (idx !== reportLastIdx) { reportOpen = false; reportLastIdx = idx; } // 換題即收起表單
+          if (finished) { box.innerHTML = ""; return; }
+          var done = reportDoneKeys.indexOf(reportKey(item)) >= 0;
+          if (done) { box.innerHTML = '<button type="button" class="q-report-link done" disabled>已回報此題 ✓</button>'; return; }
+          if (!reportOpen) {
+            box.innerHTML = '<button type="button" class="q-report-link" id="reportLink">題目有誤？回報</button>';
+            $("reportLink").addEventListener("click", function () { reportOpen = true; renderReport(item); });
+            return;
+          }
+          box.innerHTML =
+            '<div class="q-report-form">' +
+              '<span class="q-report-label">認為答案有錯？請填寫正確答案與依據，我們會核實後更正。</span>' +
+              '<input id="repAnswer" maxlength="200" placeholder="正確答案" value="' + esc(reportDraft.answer) + '" />' +
+              '<textarea id="repReason" maxlength="1000" placeholder="原因（這題為何錯了）">' + esc(reportDraft.reason) + "</textarea>" +
+              '<input id="repSource" maxlength="300" placeholder="來源（課本／官方網站…作為證據）" value="' + esc(reportDraft.source) + '" />' +
+              '<div class="q-report-actions">' +
+                '<button type="button" class="btn-primary sm" id="repSubmit">送出回報</button>' +
+                '<button type="button" class="btn-ghost sm" id="repCancel">取消</button>' +
+              "</div>" +
+            "</div>";
+          $("repAnswer").addEventListener("input", function () { reportDraft.answer = this.value; });
+          $("repReason").addEventListener("input", function () { reportDraft.reason = this.value; });
+          $("repSource").addEventListener("input", function () { reportDraft.source = this.value; });
+          $("repCancel").addEventListener("click", function () { reportOpen = false; renderReport(item); });
+          $("repSubmit").addEventListener("click", function () {
+            var btn = $("repSubmit");
+            btn.disabled = true;
+            fetch("/api/admin?op=question-report", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ q: item.q, correctAnswer: reportDraft.answer, reason: reportDraft.reason, source: reportDraft.source })
+            }).then(function (r) { return r.json(); }).then(function (d) {
+              if (d && d.ok) {
+                reportDoneKeys.push(reportKey(item));
+                reportDraft = { answer: "", reason: "", source: "" };
+                reportOpen = false;
+                renderReport(item);
+                showToast("已回報，感謝提供！");
+              } else {
+                btn.disabled = false;
+                showToast((d && d.error) || "回報失敗，請稍後再試");
+              }
+            }).catch(function () {
+              btn.disabled = false;
+              showToast("回報失敗，請稍後再試");
+            });
+          });
         }
 
         function renderExplain(item) {

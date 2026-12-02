@@ -17,12 +17,12 @@
 const { readBody, json, serviceHeaders, sb, UUID_RE } = require("../lib/admin-util");
 const { fetchGame, rateLimit, sanitizeQuestion } = require("../lib/game-util");
 
-const FEEDBACK_MS = 400;         // 作答／逾時後的結果停留（單人式 400ms 節奏；按鍵變色即回饋）
+const FEEDBACK_MS = 2000;        // 作答／逾時後的結果停留——固定 2 秒顯示對／錯
 const FIRST_SETTLE_MS = 1000;    // 首題時間窗的進場緩衝（輪詢渲染延遲補償；其後鏈式不再加）
 const MAX_PLAYERS_DUEL = 4;
 const MIN_PLAYERS_START = 2;
 const MIN_COUNT = 1, MAX_COUNT = 50;
-const MIN_SPQ = 3, MAX_SPQ = 30; // 秒／題
+const MIN_SPQ = 3, MAX_SPQ = 30; // 秒／題（作答時間；預設 5）
 
 /* ---------- 對戰碼：6 位數字 ---------- */
 function validCode(code) {
@@ -37,8 +37,17 @@ async function getPlayers(gameId) {
 }
 
 async function getAllAnswers(gameId) {
-  const r = await sb("/rest/v1/answers?select=player_id,q_index,option,correct,points,created_at&game_id=eq." + gameId + "&order=q_index.asc&limit=400", { headers: serviceHeaders() });
-  return r.ok ? JSON.parse(await r.text()) : [];
+  // q_index >= 0：排除就緒標記列（q_index = -1）
+  const r = await sb("/rest/v1/answers?select=player_id,q_index,option,correct,points,created_at&game_id=eq." + gameId + "&q_index=gte.0&order=q_index.asc&limit=400", { headers: serviceHeaders() });
+  const rows = r.ok ? JSON.parse(await r.text()) : [];
+  return Array.isArray(rows) ? rows.filter((a) => a && a.q_index >= 0) : []; // 防禦：就緒標記不入跑道
+}
+
+/* 就緒標記（大廳）：每人一列 q_index = -1；全員就緒即自動開跑 */
+async function getReadyIds(gameId) {
+  const r = await sb("/rest/v1/answers?select=player_id&q_index=eq.-1&game_id=eq." + gameId + "&limit=8", { headers: serviceHeaders() });
+  const rows = r.ok ? JSON.parse(await r.text()) : [];
+  return new Set(rows.map((x) => x.player_id));
 }
 
 /* 依全部作答紀錄，導出「單一玩家」的跑道狀態（單人模式機制）：
@@ -86,9 +95,9 @@ function streakMultiplier(streakBefore) {
   return Math.min(1 + 0.1 * Math.max(0, streakBefore), 2);
 }
 
-/* 寬限：逾窗後 min(2000, 20% 窗長) 內仍以 base 下限 400 計（補償網絡延遲），再遲 0 分 */
+/* 寬限：僅補償網絡延遲的小緩衝（上限 600ms）；計時與節奏以 spq 為準 */
 function graceMs(game) {
-  return Math.min(2000, game.time_limit * 200);
+  return Math.min(600, game.time_limit * 100);
 }
 
 /* answer.created_at → ms（保險：缺值或壞值時退回後備時間，避免 NaN 擴散成 500） */
@@ -138,7 +147,7 @@ async function handleCreate(req, res, body) {
   const code = validCode(body.code);
   const name = String(body.name || "").trim().slice(0, 16);
   const count = Math.max(MIN_COUNT, Math.min(MAX_COUNT, Number(body.count) || 10));
-  const spq = Math.max(MIN_SPQ, Math.min(MAX_SPQ, Number(body.spq) || 15));
+  const spq = Math.max(MIN_SPQ, Math.min(MAX_SPQ, Number(body.spq) || 5));
   if (!code) { json(res, 400, { error: "對戰碼必須是 6 位數字。" }); return; }
   if (!name) { json(res, 400, { error: "請輸入名字。" }); return; }
   const qs = (Array.isArray(body.questions) ? body.questions.map(sanitizeQuestion) : []);
@@ -210,10 +219,10 @@ async function handleJoin(req, res, body) {
   json(res, 200, { pin: code, playerId: prow[0] && prow[0].id });
 }
 
-/* ---------- op=start ---------- */
-async function handleStart(req, res, body) {
+/* ---------- op=ready（大廳就緒；全員就緒自動開跑） ---------- */
+async function handleReady(req, res, body) {
   if (!process.env.SUPABASE_SERVICE_KEY) { json(res, 500, { error: "伺服器未設定 SUPABASE_SERVICE_KEY。" }); return; }
-  if (!rateLimit(req, 30, 60000, "duel:start")) { json(res, 429, { error: "請稍後再試。" }); return; }
+  if (!rateLimit(req, 30, 60000, "duel:ready")) { json(res, 429, { error: "請稍後再試。" }); return; }
 
   const pin = String(body.pin || "").replace(/\D/g, "").slice(0, 6);
   const playerId = String(body.player || "");
@@ -223,8 +232,25 @@ async function handleStart(req, res, body) {
   if (game.status !== "lobby") { json(res, 200, { ok: true, already: true }); return; }
 
   const players = await getPlayers(game.id);
-  if (players.length < MIN_PLAYERS_START) { json(res, 400, { error: "等待對手加入（至少 2 人才可開始）。" }); return; }
-  if (!players.some((p) => p.id === playerId)) { json(res, 400, { error: "你不是此對戰的玩家。" }); return; }
+  const me = players.find((p) => p.id === playerId);
+  if (!me) { json(res, 400, { error: "你不是此對戰的玩家。" }); return; }
+
+  // 就緒標記：q_index = -1 的 answers 列（每人一列；重複 → 409 → already）
+  const ins = await sb("/rest/v1/answers", {
+    method: "POST",
+    headers: serviceHeaders({ "Content-Type": "application/json", Prefer: "return=representation" }),
+    body: JSON.stringify({ game_id: game.id, player_id: playerId, q_index: -1, option: 0, correct: false, points: 0 })
+  });
+  if (!ins.ok) {
+    const t = await ins.text();
+    if (!(ins.status === 409 || /duplicate|conflict/i.test(t))) { json(res, 502, { error: "就緒失敗：" + t.slice(0, 150) }); return; }
+  }
+
+  // 全員（≥2 人）就緒 → 條件式開跑（多個就緒請求競爭安全）
+  const readyIds = await getReadyIds(game.id);
+  const playersNow = await getPlayers(game.id);
+  const allReady = playersNow.length >= MIN_PLAYERS_START && playersNow.every((p) => readyIds.has(p.id));
+  if (!allReady) { json(res, 200, { ok: true, started: false, readyCount: readyIds.size }); return; }
 
   const now = Date.now();
   const deadline = runDeadline(Object.assign({}, game, { q_started_at: new Date(now).toISOString() }));
@@ -233,8 +259,7 @@ async function handleStart(req, res, body) {
     q_started_at: new Date(now).toISOString(),
     q_ends_at: new Date(deadline).toISOString()
   });
-  if (!updated) { json(res, 200, { ok: true, already: true }); return; }
-  json(res, 200, { ok: true });
+  json(res, 200, { ok: true, started: !!updated });
 }
 
 /* ---------- op=state ---------- */
@@ -252,11 +277,13 @@ async function handleState(req, res, url) {
 
   if (game.status === "lobby") {
     const players = await getPlayers(game.id);
+    const readyIds = await getReadyIds(game.id);
     json(res, 200, {
       status: "lobby", now: nowIso, total: game.count, spq: game.time_limit,
-      players: players.map((p) => p.name),
-      maxPlayers: MAX_PLAYERS_DUEL,
-      canStart: players.length >= MIN_PLAYERS_START
+      players: players.map((p) => ({ name: p.name, ready: readyIds.has(p.id), isMe: player === p.id })),
+      meReady: readyIds.has(player),
+      allReady: players.length >= MIN_PLAYERS_START && players.every((p) => readyIds.has(p.id)),
+      maxPlayers: MAX_PLAYERS_DUEL
     });
     return;
   }
@@ -476,7 +503,7 @@ module.exports = async (req, res) => {
 
     if (op === "create") { await handleCreate(req, res, body); return; }
     if (op === "join") { await handleJoin(req, res, body); return; }
-    if (op === "start") { await handleStart(req, res, body); return; }
+    if (op === "ready") { await handleReady(req, res, body); return; }
     if (op === "answer") { await handleAnswer(req, res, body); return; }
 
     json(res, 400, { error: "未知的操作。" });

@@ -256,6 +256,62 @@ async function handleBankOverridePost(req, res) {
   json(res, 200, { ok: true, saved: rows.length });
 }
 
+/* ---------- question-report：題目錯誤回報（單人模式玩家提交） ----------
+   儲存於 question_overrides 表，bank="guoqing_report"（與題庫覆寫層 bank=guoqing 分隔，
+   不會影響線上題庫）。同一題保留最新一則（on_conflict=bank,q）。
+   編碼：q = 題目文字（鍵）、orig_q = 回報的正確答案、options = [原因, 來源]、c = 0 */
+async function handleQuestionReportPost(req, res) {
+  if (!rateLimit(req, 5, 60000)) { json(res, 429, { error: "回報次數過多，請稍後再試。" }); return; }
+  const body = await readBody(req);
+  const q = String(body.q || "").trim().slice(0, 400);
+  const correctAnswer = String(body.correctAnswer || "").trim().slice(0, 200);
+  const reason = String(body.reason || "").trim().slice(0, 1000);
+  const source = String(body.source || "").trim().slice(0, 300);
+  if (!q) { json(res, 400, { error: "缺少題目。" }); return; }
+  if (!correctAnswer) { json(res, 400, { error: "請填寫正確答案。" }); return; }
+  if (!reason) { json(res, 400, { error: "請說明原因。" }); return; }
+  if (!source) { json(res, 400, { error: "請提供來源作為證據。" }); return; }
+  const row = {
+    bank: "guoqing_report", q,
+    orig_q: correctAnswer,
+    options: [reason, source],
+    c: 0, deleted: false
+  };
+  const r = await sb("/rest/v1/question_overrides?on_conflict=bank,q", {
+    method: "POST",
+    headers: serviceHeaders({ "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
+    body: JSON.stringify(row)
+  });
+  if (!r.ok) {
+    const t = await r.text();
+    json(res, 502, { error: "儲存失敗：" + t.slice(0, 150) });
+    return;
+  }
+  json(res, 200, { ok: true });
+}
+
+async function handleQuestionReports(res) {
+  const r = await sb("/rest/v1/question_overrides?select=*&bank=eq.guoqing_report&order=updated_at.desc&limit=200", { headers: serviceHeaders() });
+  const text = await r.text();
+  if (!r.ok) { json(res, 502, { error: "讀取失敗：" + text.slice(0, 150) }); return; }
+  let rows = [];
+  try { rows = JSON.parse(text); } catch (e) { rows = []; }
+  json(res, 200, { rows });
+}
+
+async function handleQuestionReportDelete(req, res) {
+  const body = await readBody(req);
+  const q = String(body.q || "").slice(0, 400);
+  if (!q) { json(res, 400, { error: "缺少題目。" }); return; }
+  const r = await sb("/rest/v1/question_overrides?bank=eq.guoqing_report&q=" + encodeURIComponent(q), {
+    method: "DELETE", headers: serviceHeaders({ Prefer: "return=representation" })
+  });
+  if (!r.ok) { json(res, 502, { error: "刪除失敗：" + (await r.text()).slice(0, 150) }); return; }
+  let deleted = [];
+  try { deleted = JSON.parse(await r.text()); } catch (e) {}
+  json(res, 200, { deleted: deleted.length });
+}
+
 /* ---------- duel-games：多人對戰記錄（管理員） ----------
    GET ?op=duel-games — 最近 100 場對戰＋各場玩家成績
    GET ?op=duel-report&pin=XXXXXX — 單場詳情（玩家總分＋逐題作答） */
@@ -341,6 +397,7 @@ module.exports = async (req, res) => {
       await handleBankOverrideGet(res);
       return;
     }
+    if (op === "question-report" && req.method === "POST") { await handleQuestionReportPost(req, res); return; }
 
     // 其餘操作一律需要管理員權限 + 已設定的服務金鑰
     if (!process.env.SUPABASE_SERVICE_KEY) { envError(res, "SUPABASE_SERVICE_KEY"); return; }
@@ -351,6 +408,8 @@ module.exports = async (req, res) => {
     if (op === "finalize") { await handleFinalize(req, res); return; }
     if (op === "leaderboard") { await handleLeaderboard(req, res); return; }
     if (op === "bank-override") { await handleBankOverridePost(req, res); return; }
+    if (op === "question-reports" && req.method === "GET") { await handleQuestionReports(res); return; }
+    if (op === "question-report-delete" && req.method === "POST") { await handleQuestionReportDelete(req, res); return; }
     if (op === "duel-games" && req.method === "GET") { await handleDuelGames(res); return; }
     if (op === "duel-report" && req.method === "GET") { await handleDuelReport(res, url); return; }
 

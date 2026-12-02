@@ -386,6 +386,7 @@
               <button class="tab" role="tab" id="tabBtn-duels" aria-controls="tab-duels" aria-selected="false" data-tab="duels" tabindex="-1">對戰記錄</button>
               <button class="tab" role="tab" id="tabBtn-bank" aria-controls="tab-bank" aria-selected="false" data-tab="bank" tabindex="-1">題庫</button>
               <button class="tab" role="tab" id="tabBtn-distract" aria-controls="tab-distract" aria-selected="false" data-tab="distract" tabindex="-1">選項抽查</button>
+              <button class="tab" role="tab" id="tabBtn-reports" aria-controls="tab-reports" aria-selected="false" data-tab="reports" tabindex="-1">題目回報</button>
             </div>
 
             <!-- ======== 資源管理 ======== -->
@@ -546,6 +547,19 @@
               </p>
               <div class="bank-list reveal" id="distractList" style="--reveal-delay: 60ms;"><div class="empty">按「抽選」隨機抓題。</div></div>
             </section>
+
+            <!-- ======== 題目回報 ======== -->
+            <section id="tab-reports" role="tabpanel" aria-labelledby="tabBtn-reports" class="hidden">
+              <div class="board-tools reveal">
+                <button type="button" class="btn sm" id="reportsReload">重新載入</button>
+                <span class="spacer"></span>
+                <span class="admin-sub" id="reportsStats"></span>
+              </div>
+              <p class="admin-sub reveal" style="margin: 0 0 0.8rem; --reveal-delay: 40ms;">
+                玩家在單人模式回報的錯題（每題保留最新一則）：回報的正確答案、原因與來源證據。核實後可在「題庫」分頁改題；已處理的回報可刪除。
+              </p>
+              <div class="bank-list reveal" id="reportsList" style="--reveal-delay: 60ms;"><div class="empty">載入中…</div></div>
+            </section>
           </div>
         </div>
       </main>
@@ -640,13 +654,14 @@
             x.setAttribute("aria-selected", String(sel));
             x.tabIndex = sel ? 0 : -1;
           });
-          ["pdfs", "board", "duels", "bank", "distract"].forEach(function (name) {
+          ["pdfs", "board", "duels", "bank", "distract", "reports"].forEach(function (name) {
             $("tab-" + name).classList.toggle("hidden", name !== t.dataset.tab);
           });
           if (t.dataset.tab === "board" && !boardLoaded) { loadBoard(); }
           if (t.dataset.tab === "duels" && !duelsLoaded) { loadDuels(); }
           if (t.dataset.tab === "bank" && !bankLoaded) { loadBank(); }
           if (t.dataset.tab === "distract" && !distractLoaded) { loadDistract(); }
+          if (t.dataset.tab === "reports") { loadReports(); }
         }
         tabs.forEach(function (t, i) {
           t.addEventListener("click", function () { selectTab(t); });
@@ -1793,6 +1808,49 @@
         $("distractCount").addEventListener("keydown", function (e) {
           if (e.key === "Enter") { e.preventDefault(); sampleDistract(); }
         });
+
+        /* ===================== 題目回報 ===================== */
+        function loadReports() {
+          $("reportsList").innerHTML = '<div class="empty">載入中…</div>';
+          $("reportsStats").textContent = "";
+          api("question-reports").then(function (d) {
+            renderReports(d.rows || []);
+          }).catch(function (err) {
+            $("reportsList").innerHTML = '<div class="empty">' + esc(err.message) + "</div>";
+          });
+        }
+        function renderReports(rows) {
+          $("reportsStats").textContent = rows.length ? rows.length + " 則回報" : "";
+          if (!rows.length) {
+            $("reportsList").innerHTML = '<div class="empty">目前沒有回報。</div>';
+            return;
+          }
+          $("reportsList").innerHTML = rows.map(function (r) {
+            var reason = (Array.isArray(r.options) && r.options[0]) || "";
+            var source = (Array.isArray(r.options) && r.options[1]) || "";
+            var when = r.updated_at ? new Date(r.updated_at).toLocaleString("zh-Hant") : "";
+            return '<div class="bank-item">' +
+              '<p class="bq"><span class="bnum">·</span>' + esc(r.q) + "</p>" +
+              '<p class="distract-meta"><span class="badge live">回報正解</span> ' + esc(r.orig_q || "—") + "</p>" +
+              (reason ? '<p class="distract-meta"><span class="badge">原因</span> ' + esc(reason) + "</p>" : "") +
+              (source ? '<p class="distract-meta"><span class="badge">來源</span> ' + esc(source) + "</p>" : "") +
+              '<p class="distract-meta">' + (when ? "<span>" + esc(when) + "</span> · " : "") +
+                '<button type="button" class="btn sm" data-del-report="' + esc(r.q) + '">刪除</button></p>' +
+            "</div>";
+          }).join("");
+          $("reportsList").querySelectorAll("[data-del-report]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              btn.disabled = true;
+              api("question-report-delete", "POST", { q: btn.dataset.delReport }).then(function () {
+                loadReports();
+              }).catch(function (err) {
+                btn.disabled = false;
+                alert(err.message || "刪除失敗");
+              });
+            });
+          });
+        }
+        $("reportsReload").addEventListener("click", loadReports);
 
         /* ===================== 啟動 ===================== */
         if (getPass() && getUser()) {
