@@ -40,9 +40,10 @@ async function fakeSb(p, options) {
   const respond = (status, rows) => ({ ok: status < 400, status, text: async () => JSON.stringify(rows) });
   if (options.method === "POST") {
     // created_at 由資料庫 default now() 蓋章（與 tests/duel-api.test.js 相同；獨立跑道靠它鏈式推進）
-    const row = Object.assign({ id: uuid(), created_at: new Date().toISOString() }, body);
-    db[table].push(row);
-    return respond(201, representation ? [row] : []);
+    const bodies = Array.isArray(body) ? body : [body];
+    const rows = bodies.map((b) => Object.assign({ id: uuid(), created_at: new Date().toISOString() }, b));
+    rows.forEach((r) => db[table].push(r));
+    return respond(201, representation ? rows : []);
   }
   if (options.method === "PATCH") {
     const matched = db[table].filter((r) => filters.every(([k, v]) => String(r[k]) === String(v)));

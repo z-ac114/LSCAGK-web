@@ -355,6 +355,188 @@ async function handleDuelDelete(req, res) {
   json(res, 200, { deleted: deleted.length });
 }
 
+/* ---------- question-issues：題庫審查佇列（AI 審查匯入 → 人工套用／略過） ----------
+   儲存於 question_overrides，bank="guoqing_triage"（與題庫覆寫層/回報層分隔）。
+   編碼：q = 題目文字（鍵）、orig_q = 現行答案、options = [flagType, verdict, confidence,
+         correctAnswer, explanation, sources(換行分隔)]、c = 0。
+   生命週期：pending（deleted=false）→ 套用（寫入 bank=guoqing 覆寫＋標記 deleted）／略過（deleted=true）。
+   匯入保留已略過狀態；套用一律以基底題庫的選項為準（回報的正解須對應得上）。 */
+const TRIAGE_BANK = "guoqing_triage";
+const bankModule = require("./bank");
+
+function normText(s) {
+  return String(s == null ? "" : s)
+    .replace(/\uFEFF/g, "")
+    .replace(/\u3000/g, " ")
+    .replace(/（/g, "(").replace(/）/g, ")")
+    .replace(/，/g, ",").replace(/；/g, ";").replace(/：/g, ":")
+    .replace(/？/g, "?").replace(/！/g, "!")
+    .replace(/[「」『』“”‘’]/g, "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+}
+function foldText(s) {
+  return String(s || "").normalize("NFKC").toLowerCase()
+    .replace(/那/g, "哪").replace(/什麼/g, "甚麼")
+    .replace(/哪一個/g, "哪個").replace(/哪一項/g, "哪項")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+function triageEncode(issue) {
+  return {
+    bank: TRIAGE_BANK,
+    q: issue.q,
+    orig_q: String(issue.databaseAnswer || "").slice(0, 200),
+    options: [
+      String(issue.flagType || "").slice(0, 40),
+      String(issue.verdict || "").slice(0, 40),
+      String(issue.confidence || "").slice(0, 20),
+      String(issue.correctAnswer || "").slice(0, 200),
+      String(issue.explanation || "").slice(0, 1200),
+      (Array.isArray(issue.sources) ? issue.sources : []).map((s) => String(s).slice(0, 300)).slice(0, 6).join("\n")
+    ],
+    c: 0,
+    deleted: !!issue.dismissed
+  };
+}
+function triageDecode(row) {
+  const o = Array.isArray(row.options) ? row.options : [];
+  return {
+    q: row.q,
+    databaseAnswer: row.orig_q || "",
+    flagType: o[0] || "",
+    verdict: o[1] || "",
+    confidence: o[2] || "",
+    correctAnswer: o[3] || "",
+    explanation: o[4] || "",
+    sources: (o[5] || "").split("\n").filter(Boolean),
+    updatedAt: row.updated_at || null
+  };
+}
+async function fetchTriage() {
+  const r = await sb("/rest/v1/question_overrides?select=*&bank=eq." + TRIAGE_BANK + "&order=updated_at.desc&limit=1000", { headers: serviceHeaders() });
+  const text = await r.text();
+  if (!r.ok) throw new Error("讀取失敗：" + text.slice(0, 150));
+  let rows = [];
+  try { rows = JSON.parse(text); } catch (e) {}
+  return Array.isArray(rows) ? rows : [];
+}
+const CONF_RANK = { high: 0, medium: 1, low: 2 };
+
+async function handleIssuesImport(req, res) {
+  if (!rateLimit(req, 5, 60000)) { json(res, 429, { error: "匯入次數過多，請稍後再試。" }); return; }
+  const body = await readBody(req);
+  const issues = Array.isArray(body.issues) ? body.issues.slice(0, 500) : [];
+  if (!issues.length) { json(res, 400, { error: "沒有可匯入的項目。" }); return; }
+  // 保留已略過狀態（同題重新匯入不會翻回待審）
+  let existing = [];
+  try { existing = await fetchTriage(); } catch (e) {}
+  const dismissed = new Set(existing.filter((x) => x.deleted).map((x) => foldText(x.q)));
+  const rows = [];
+  for (const it of issues) {
+    const q = String(it && it.question || "").trim().slice(0, 400);
+    if (!q) continue;
+    rows.push(triageEncode({
+      q,
+      databaseAnswer: it.database_answer,
+      flagType: it.flag_type,
+      verdict: it.verdict,
+      confidence: it.flag_confidence,
+      correctAnswer: it.correct_answer,
+      explanation: it.explanation,
+      sources: it.sources,
+      dismissed: dismissed.has(foldText(q))
+    }));
+  }
+  if (!rows.length) { json(res, 400, { error: "項目格式無效。" }); return; }
+  const r = await sb("/rest/v1/question_overrides?on_conflict=bank,q", {
+    method: "POST",
+    headers: serviceHeaders({ "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
+    body: JSON.stringify(rows)
+  });
+  if (!r.ok) { json(res, 502, { error: "匯入失敗：" + (await r.text()).slice(0, 150) }); return; }
+  json(res, 200, { imported: rows.length });
+}
+
+async function handleIssuesList(res) {
+  const triage = await fetchTriage();
+  const base = bankModule._baseBank();
+  const byFold = new Map(base.map((b) => [foldText(b.q), b]));
+  const rows = triage.filter((t) => !t.deleted).map((t) => {
+    const d = triageDecode(t);
+    const b = byFold.get(foldText(t.q));
+    return Object.assign(d, {
+      currentAnswer: b ? b.options[b.c] : null,
+      options: b ? b.options : null
+    });
+  });
+  rows.sort((a, b) =>
+    (CONF_RANK[a.confidence] ?? 3) - (CONF_RANK[b.confidence] ?? 3) ||
+    (a.verdict < b.verdict ? -1 : a.verdict > b.verdict ? 1 : 0));
+  json(res, 200, { rows, pending: rows.length });
+}
+
+/* 套用：以基底題庫的選項定位回報正解 → 寫入 guoqing 覆寫層 → 標記佇列完成 */
+async function applyIssue(q) {
+  const triage = await fetchTriage();
+  const row = triage.find((t) => !t.deleted && t.q === q);
+  if (!row) throw new Error("此回報不在佇列中（可能已處理）。");
+  const issue = triageDecode(row);
+  if (!issue.correctAnswer) throw new Error("此回報沒有建議答案，請以「題庫」分頁手動處理。");
+  const base = bankModule._baseBank();
+  const b = base.find((x) => foldText(x.q) === foldText(q));
+  if (!b) throw new Error("題庫（種子）中找不到此題。");
+  const idx = b.options.findIndex((o) => normText(o) === normText(issue.correctAnswer));
+  if (idx < 0) throw new Error("建議答案「" + issue.correctAnswer + "」不在本題選項中——請以「題庫」分頁編輯選項。");
+  const r = await sb("/rest/v1/question_overrides?on_conflict=bank,q", {
+    method: "POST",
+    headers: serviceHeaders({ "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }),
+    body: JSON.stringify({ bank: "guoqing", q: b.q, orig_q: b.q, options: b.options, c: idx, deleted: false })
+  });
+  if (!r.ok) throw new Error("寫入覆寫失敗：" + (await r.text()).slice(0, 120));
+  await sb("/rest/v1/question_overrides?bank=eq." + TRIAGE_BANK + "&q=" + encodeURIComponent(q), {
+    method: "PATCH", headers: serviceHeaders(), body: JSON.stringify({ deleted: true })
+  });
+  return { q: b.q, c: idx };
+}
+
+async function handleIssuesAct(req, res) {
+  const body = await readBody(req);
+  const q = String(body.q || "").slice(0, 400);
+  const action = String(body.action || "");
+  if (!q || action !== "apply" && action !== "dismiss") { json(res, 400, { error: "無效的請求。" }); return; }
+  try {
+    if (action === "dismiss") {
+      await sb("/rest/v1/question_overrides?bank=eq." + TRIAGE_BANK + "&q=" + encodeURIComponent(q), {
+        method: "PATCH", headers: serviceHeaders(), body: JSON.stringify({ deleted: true })
+      });
+      json(res, 200, { dismissed: true });
+    } else {
+      json(res, 200, Object.assign({ applied: true }, await applyIssue(q)));
+    }
+  } catch (err) {
+    json(res, 400, { error: String(err && err.message || err) });
+  }
+}
+
+async function handleIssuesBulk(req, res) {
+  const body = await readBody(req);
+  const conf = String(body.confidence || "high");
+  const triage = await fetchTriage();
+  const targets = triage.filter((t) => !t.deleted);
+  const picked = [];
+  for (const t of targets) {
+    const d = triageDecode(t);
+    if (d.verdict === "confirmed_wrong" && d.correctAnswer && (d.confidence === conf || (conf === "high+" && CONF_RANK[d.confidence] <= 1))) picked.push(d);
+  }
+  let applied = 0;
+  const failed = [];
+  for (const d of picked) {
+    try { await applyIssue(d.q); applied++; }
+    catch (e) { failed.push({ q: d.q, error: String(e && e.message || e) }); }
+  }
+  json(res, 200, { applied, failed });
+}
+
 /* ---------- duel-games：多人對戰記錄（管理員） ----------
    GET ?op=duel-games — 最近 100 場對戰＋各場玩家成績
    GET ?op=duel-report&pin=XXXXXX — 單場詳情（玩家總分＋逐題作答） */
@@ -454,6 +636,10 @@ module.exports = async (req, res) => {
     if (op === "override-cleanup" && req.method === "POST") { await handleOverrideCleanup(req, res); return; }
     if (op === "question-reports" && req.method === "GET") { await handleQuestionReports(res); return; }
     if (op === "question-report-delete" && req.method === "POST") { await handleQuestionReportDelete(req, res); return; }
+    if (op === "issues-import" && req.method === "POST") { await handleIssuesImport(req, res); return; }
+    if (op === "issues-list" && req.method === "GET") { await handleIssuesList(res); return; }
+    if (op === "issues-act" && req.method === "POST") { await handleIssuesAct(req, res); return; }
+    if (op === "issues-bulk" && req.method === "POST") { await handleIssuesBulk(req, res); return; }
     if (op === "duel-games" && req.method === "GET") { await handleDuelGames(res); return; }
     if (op === "duel-delete" && req.method === "POST") { await handleDuelDelete(req, res); return; }
     if (op === "duel-report" && req.method === "GET") { await handleDuelReport(res, url); return; }

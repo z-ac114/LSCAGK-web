@@ -152,3 +152,5 @@ module.exports = async (req, res) => {
 
 // 測試用：清空進程內快取
 module.exports._resetCache = function () { mergedCache = null; baseCache = null; };
+// 供管理端（題庫審查）讀取基底題庫（種子檔；含進程內快取）
+module.exports._baseBank = loadBase;

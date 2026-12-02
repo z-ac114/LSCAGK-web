@@ -61,9 +61,10 @@ async function fakeSb(path, options) {
   await Promise.resolve(); // 模擬非同步交錯
 
   if (options.method === "POST") {
-    const row = Object.assign({ id: uuid(), created_at: new Date().toISOString() }, body);
-    db[table].push(row);
-    return respond(201, representation ? [row] : []);
+    const bodies = Array.isArray(body) ? body : [body];
+    const rows = bodies.map((b) => Object.assign({ id: uuid(), created_at: new Date().toISOString() }, b));
+    rows.forEach((r) => db[table].push(r));
+    return respond(201, representation ? rows : []);
   }
   if (options.method === "PATCH") {
     const matched = db[table].filter((r) => matchRow(r, filters));

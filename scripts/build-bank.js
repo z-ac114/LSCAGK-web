@@ -66,12 +66,17 @@ function build(qa, distractors) {
     const rawAnswer = String(qa[q] == null ? "" : qa[q]).trim();
     if (!q.trim() || !rawAnswer) continue;
     const d = distractors[q];
-    const options = d && Array.isArray(d.options) ? d.options.map((o) => String(o == null ? "" : o).trim()).filter(Boolean) : null;
+    let options = d && Array.isArray(d.options) ? d.options.map((o) => String(o == null ? "" : o).trim()) : null;
     if (!options || options.length < 2) { noOptions++; continue; }
+    // 清理選項文字：Quiz Helper 匯出偶見「答案|殘片」（如「重量|上都」）——僅保留首段
+    options = options.map((o) => o.split("|")[0].trim()).filter(Boolean);
+    // 選項去重（保持順序）
+    options = options.filter((o, i) => options.indexOf(o) === i);
+    if (options.length < 2) { noOptions++; continue; }
 
-    // 答案候選：｜分隔為可能答案；；為多選「或」複合答案（如填空題「陳獨秀；上海」為單一選項）
+    // 答案候選：｜與 | 分隔皆為可能答案；；為多選「或」複合答案（如填空題「陳獨秀；上海」為單一選項）
     const isMultiRaw = rawAnswer.indexOf("；") >= 0;
-    let candidates = rawAnswer.split("｜").map((s) => s.replace(/（?比賽官方答案不正確）?|（?官方答案不確定）?/g, "").trim()).filter(Boolean);
+    let candidates = rawAnswer.split(/[｜|]/).map((s) => s.replace(/（?比賽官方答案不正確）?|（?官方答案不確定）?/g, "").trim()).filter(Boolean);
     if (!candidates.length && d && d.answer) candidates = [String(d.answer).trim()];
 
     // 1) 完整候選比對（含；的複合答案視為單一選項文字）

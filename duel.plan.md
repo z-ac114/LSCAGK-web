@@ -2,6 +2,13 @@
 
 > 狀態：已完成（2026-12-01）。實作演進為 2–4 人多人對戰＋即時排行榜（MAX_PLAYERS_DUEL=4）。
 > 修訂 2（2026-12-02 已完成）：獨立作答跑道＋6 位數字對戰碼（見下方「修訂 2」）。
+> 題庫審查佇列（2026-12-02 已完成）：quiz-issues.json（336 項 AI 審查）匯入 admin
+>   「題庫審查」分頁（op=issues-import/list/act/bulk；question_overrides
+>   bank=guoqing_triage）；審查卡顯示現行答案／建議修正／說明／來源連結；
+>   套用＝以基底選項定位建議正解寫入 guoqing 覆寫層（不在選項中則擋下並提示改用題庫編輯）；
+>   略過＝標記保留；「套用全部高信心修正」批次；進程內 toast 回饋。
+>   連帶修正：build-bank 選項與答案清除「|殘片」（如「重量|上都」→「重量」）、
+>   選項去重、答案候選以｜與 | 分隔比對（3231 題全數對上、0 殘片）。
 > 題庫重建（2026-12-02 已完成）：scripts/build-bank.js——Quiz Helper 匯出
 >   （quiz-database 答案鍵＋quiz-distractors 選項）→ 重產 competition/guoqing.js
 >   （3231 題、去重、含；複合答案視單一選項、｜候選比對）；重跑即可隨時更新全站題庫。
