@@ -2,8 +2,13 @@
 
 > 狀態：已完成（2026-12-01）。實作演進為 2–4 人多人對戰＋即時排行榜（MAX_PLAYERS_DUEL=4）。
 > 修訂 2（2026-12-02 已完成）：獨立作答跑道＋6 位數字對戰碼（見下方「修訂 2」）。
+> 題庫重建（2026-12-02 已完成）：scripts/build-bank.js——Quiz Helper 匯出
+>   （quiz-database 答案鍵＋quiz-distractors 選項）→ 重產 competition/guoqing.js
+>   （3231 題、去重、含；複合答案視單一選項、｜候選比對）；重跑即可隨時更新全站題庫。
+>   覆寫清理：admin 題庫分頁「清除舊覆寫…」按鈕（op=override-cleanup，預設保留
+>   2026-12-02 12:00 HKT 之後者；僅作用 bank=guoqing，回報不受影響）。
 > 題庫單一來源（2026-12-02 已完成）：GET /api/bank——guoqing 種子＋question_overrides
->   （Supabase）伺服器端合併＋fold 去重（2159→2156），邊緣快取 s-maxage 300、
+>   （Supabase）伺服器端合併＋fold 去重，邊緣快取 s-maxage 300、
 >   進程內 60s；競賽模擬與多人對戰改抓此端點（檔案＋覆寫層保留為後備）；
 >   測試 tests/bank-api.test.js（11 斷言）。
 > 修訂 4（2026-12-02 已完成）：就緒制＋固定節奏＋行動版平衡——

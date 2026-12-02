@@ -70,6 +70,11 @@ async function fakeSb(path, options) {
     matched.forEach((r) => Object.assign(r, body));
     return respond(200, representation ? matched : []);
   }
+  if (options.method === "DELETE") {
+    const matched = db[table].filter((r) => matchRow(r, filters));
+    db[table] = db[table].filter((r) => !matchRow(r, filters));
+    return respond(200, representation ? matched : []);
+  }
   return respond(200, db[table].filter((r) => matchRow(r, filters)));
 }
 
@@ -300,23 +305,38 @@ const CODE = "246810";
   eq(db.games[1].status, "ended", "期限觸發 status ended");
 
   console.log("— admin：對戰記錄（就緒標記列不入选）—");
-  let ar = await adminCall("/api/admin?op=duel-games");
+  let ar = await adminCall("GET", "/api/admin?op=duel-games");
   const row = (ar.out.rows || []).find((x) => String(x.pin) === CODE);
   ok(!!row, "對戰出現在記錄列表");
   eq(row.status, "ended", "記錄狀態 ended");
   eq(row.players[0].score, 3030, "榜首分數");
 
-  ar = await adminCall("/api/admin?op=duel-report&pin=" + CODE);
+  ar = await adminCall("GET", "/api/admin?op=duel-report&pin=" + CODE);
   eq(ar.out.review.length, 3, "report 逐題回顧 3 題");
   eq(ar.out.review[0].picks.length, 3, "report 含所有玩家 pick");
+
+  console.log("— admin：刪除對戰記錄 —");
+  ar = await adminCall("GET", "/api/admin?op=duel-games");
+  eq((ar.out.rows || []).length, 2, "刪除前兩場記錄");
+  const code2GameId = db.games.find((g) => String(g.pin) === CODE2).id;
+  ar = await adminCall("POST", "/api/admin?op=duel-delete", { pin: "999999" });
+  eq(ar.statusCode, 404, "刪除未知對戰 → 404");
+  ar = await adminCall("POST", "/api/admin?op=duel-delete", { pin: CODE2 });
+  eq(ar.out.deleted, 1, "刪除 CODE2 → deleted 1");
+  eq(db.answers.filter((a) => a.game_id === code2GameId).length, 0, "answers 已一併刪除");
+  eq(db.players.filter((p) => p.game_id === code2GameId).length, 0, "players 已一併刪除");
+  r = await state(CODE2, "");
+  eq(r.statusCode, 404, "刪除後 state → 404");
+  ar = await adminCall("GET", "/api/admin?op=duel-games");
+  eq((ar.out.rows || []).length, 1, "刪除後僅剩一場");
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("測試異常：", e); process.exit(1); });
 
-async function adminCall(url) {
+async function adminCall(method, url, body) {
   const r = res();
-  const fakeReq = req("GET", url);
+  const fakeReq = req(method || "GET", url, body);
   fakeReq.headers["x-admin-user"] = "admin";
   fakeReq.headers["x-admin-pass"] = "test-pass";
   await adminApi(fakeReq, r);

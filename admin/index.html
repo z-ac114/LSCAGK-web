@@ -485,6 +485,7 @@
                 <input type="text" id="bankSearch" placeholder="搜尋題目／選項…" aria-label="搜尋題目" style="flex: 1; min-width: 160px;" />
                 <span class="spacer"></span>
                 <button type="button" class="btn sm" id="bankExport">匯出 JSON</button>
+                <button type="button" class="btn sm" id="overrideCleanup">清除舊覆寫…</button>
               </div>
               <p class="admin-sub" id="bankStats" style="margin: 0.7rem 0 0.8rem;"></p>
               <div class="board-tools" id="bankChangeBar" style="display: none;">
@@ -1156,8 +1157,8 @@
             return;
           }
           $("duelsList").innerHTML = rows.map(function (r) {
-            var players = (r.players || []).map(function (p) {
-              return '<span class="duel-player">' + esc(p.name) + '<b>' + p.score + "</b></span>";
+            var players = (r.players || []).map(function (p, i) {
+              return '<span class="duel-player"><span class="dst-rank">' + (i + 1) + "</span>" + esc(p.name) + '<b>' + p.score + "</b></span>";
             }).join("") || '<span class="duel-player">（無玩家）</span>';
             return '<div class="card duel-row">' +
               '<div class="duel-row-head">' +
@@ -1167,11 +1168,28 @@
                 '<span class="duel-date">' + fmtBoardDate(r.created_at) + "</span>" +
               "</div>" +
               '<div class="duel-row-players">' + players + "</div>" +
-              '<button type="button" class="btn sm duel-detail" data-pin="' + esc(String(r.pin)) + '">查看詳情</button>' +
+              '<div class="duel-row-actions">' +
+                '<button type="button" class="btn sm duel-detail" data-pin="' + esc(String(r.pin)) + '">查看詳情</button>' +
+                '<button type="button" class="btn sm" data-del-duel="' + esc(String(r.pin)) + '">刪除記錄</button>' +
+              "</div>" +
             "</div>";
           }).join("");
           Array.prototype.forEach.call(document.querySelectorAll(".duel-detail"), function (btn) {
             btn.addEventListener("click", function () { loadDuelReport(btn.dataset.pin); });
+          });
+          Array.prototype.forEach.call(document.querySelectorAll("[data-del-duel]"), function (btn) {
+            btn.addEventListener("click", function () {
+              var pin = btn.dataset.delDuel;
+              if (!window.confirm("確定刪除對戰 " + pin + "？\n玩家與所有作答紀錄將一併刪除，無法復原。")) return;
+              btn.disabled = true;
+              api("duel-delete", "POST", { pin: pin }).then(function (d) {
+                if ($("duelReport").textContent.indexOf(pin) >= 0) { $("duelReport").innerHTML = ""; }
+                loadDuels();
+              }).catch(function (err) {
+                btn.disabled = false;
+                alert(err.message || "刪除失敗");
+              });
+            });
           });
         }
 
@@ -1648,6 +1666,20 @@
 
         /* ---- 事件 ---- */
         $("bankLoad").addEventListener("click", loadBank);
+
+        /* ===== 清除舊覆寫（保留今日 12:00 HKT 之後者） ===== */
+        $("overrideCleanup").addEventListener("click", function () {
+          if (!window.confirm("清除 2026-12-02 12:00（HKT）之前的所有題庫覆寫記錄？\n\n· 之後提交的覆寫（今日下午的修改）會保留\n· 玩家的題目回報不受影響\n· 題庫檔本身（種子）不變\n\n確定清除？")) return;
+          var btn = this;
+          btn.disabled = true; btn.textContent = "清除中…";
+          api("override-cleanup", "POST", {}).then(function (d) {
+            btn.disabled = false; btn.textContent = "清除舊覆寫…";
+            $("bankStats").textContent = "已刪除 " + d.deleted + " 筆舊覆寫記錄。";
+          }).catch(function (err) {
+            btn.disabled = false; btn.textContent = "清除舊覆寫…";
+            alert(err.message || "清除失敗");
+          });
+        });
         $("bankSearch").addEventListener("input", function () { bankShow = 60; renderBank(); });
         $("bankGen").addEventListener("click", generateOutput);
         $("bankAnalyze").addEventListener("click", analyzeImport);

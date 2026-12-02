@@ -312,6 +312,49 @@ async function handleQuestionReportDelete(req, res) {
   json(res, 200, { deleted: deleted.length });
 }
 
+/* ---------- override-cleanup：清除舊題庫覆寫（保留指定時點之後者） ----------
+   POST { cutoff?: ISO } — 預設保留 2026-12-02 12:00（HKT）之後的記錄；
+   僅作用於 bank=guoqing（題庫覆寫層），guoqing_report（題目回報）不受影響。 */
+async function handleOverrideCleanup(req, res) {
+  const body = await readBody(req);
+  const cutoff = String(body.cutoff || "2026-12-02T04:00:00.000Z"); // 12:00 HKT = 04:00 UTC
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(cutoff)) { json(res, 400, { error: "cutoff 必須是 ISO 時間。" }); return; }
+  const r = await sb("/rest/v1/question_overrides?bank=eq.guoqing&updated_at=lt." + encodeURIComponent(cutoff), {
+    method: "DELETE", headers: serviceHeaders({ Prefer: "return=representation" })
+  });
+  if (!r.ok) { json(res, 502, { error: "刪除失敗：" + (await r.text()).slice(0, 150) }); return; }
+  let deleted = [];
+  try { deleted = JSON.parse(await r.text()); } catch (e) {}
+  json(res, 200, { deleted: Array.isArray(deleted) ? deleted.length : 0 });
+}
+
+/* ---------- duel-delete：刪除對戰記錄（連玩家與答案） ----------
+   POST { pin } — 逐一刪除 answers → players → games（即使 FK 未設 cascade 也安全） */
+async function handleDuelDelete(req, res) {
+  const body = await readBody(req);
+  const pin = String(body.pin || "").replace(/\D/g, "").slice(0, 6);
+  if (!pin) { json(res, 400, { error: "缺少對戰碼。" }); return; }
+  const gr = await sb("/rest/v1/games?select=id&pin=eq." + encodeURIComponent(pin) + "&limit=1", { headers: serviceHeaders() });
+  const gt = await gr.text();
+  if (!gr.ok) { json(res, 502, { error: "讀取失敗：" + gt.slice(0, 150) }); return; }
+  let games = [];
+  try { games = JSON.parse(gt); } catch (e) {}
+  if (!games.length) { json(res, 404, { error: "找不到此對戰。" }); return; }
+  const gameId = games[0].id;
+  const del = (table) => sb("/rest/v1/" + table + "?game_id=eq." + encodeURIComponent(String(gameId)), {
+    method: "DELETE", headers: serviceHeaders()
+  });
+  const [ra, rp] = await Promise.all([del("answers"), del("players")]);
+  if (!ra.ok || !rp.ok) { json(res, 502, { error: "刪除作答／玩家失敗。" }); return; }
+  const rg = await sb("/rest/v1/games?id=eq." + encodeURIComponent(String(gameId)), {
+    method: "DELETE", headers: serviceHeaders({ Prefer: "return=representation" })
+  });
+  if (!rg.ok) { json(res, 502, { error: "刪除對戰失敗：" + (await rg.text()).slice(0, 150) }); return; }
+  let deleted = [];
+  try { deleted = JSON.parse(await rg.text()); } catch (e) {}
+  json(res, 200, { deleted: deleted.length });
+}
+
 /* ---------- duel-games：多人對戰記錄（管理員） ----------
    GET ?op=duel-games — 最近 100 場對戰＋各場玩家成績
    GET ?op=duel-report&pin=XXXXXX — 單場詳情（玩家總分＋逐題作答） */
@@ -408,9 +451,11 @@ module.exports = async (req, res) => {
     if (op === "finalize") { await handleFinalize(req, res); return; }
     if (op === "leaderboard") { await handleLeaderboard(req, res); return; }
     if (op === "bank-override") { await handleBankOverridePost(req, res); return; }
+    if (op === "override-cleanup" && req.method === "POST") { await handleOverrideCleanup(req, res); return; }
     if (op === "question-reports" && req.method === "GET") { await handleQuestionReports(res); return; }
     if (op === "question-report-delete" && req.method === "POST") { await handleQuestionReportDelete(req, res); return; }
     if (op === "duel-games" && req.method === "GET") { await handleDuelGames(res); return; }
+    if (op === "duel-delete" && req.method === "POST") { await handleDuelDelete(req, res); return; }
     if (op === "duel-report" && req.method === "GET") { await handleDuelReport(res, url); return; }
 
     json(res, 400, { error: "未知的操作。" });

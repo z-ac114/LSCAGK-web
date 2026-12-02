@@ -49,6 +49,11 @@ async function fakeSb(p, options) {
     matched.forEach((r) => Object.assign(r, body));
     return respond(200, representation ? matched : []);
   }
+  if (options.method === "DELETE") {
+    const matched = db[table].filter((r) => filters.every(([k, v]) => String(r[k]) === String(v)));
+    db[table] = db[table].filter((r) => !filters.every(([k, v]) => String(r[k]) === String(v)));
+    return respond(200, representation ? matched : []);
+  }
   return respond(200, db[table].filter((r) => filters.every(([k, v]) => String(r[k]) === String(v))));
 }
 
