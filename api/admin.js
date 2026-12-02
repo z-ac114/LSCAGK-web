@@ -256,8 +256,77 @@ async function handleBankOverridePost(req, res) {
   json(res, 200, { ok: true, saved: rows.length });
 }
 
+/* ---------- duel-games：多人對戰記錄（管理員） ----------
+   GET ?op=duel-games — 最近 100 場對戰＋各場玩家成績
+   GET ?op=duel-report&pin=XXXXXX — 單場詳情（玩家總分＋逐題作答） */
+async function handleDuelGames(res) {
+  const gr = await sb("/rest/v1/games?select=id,pin,status,count,time_limit,created_at&bank=eq.duel&order=created_at.desc&limit=100", { headers: serviceHeaders() });
+  const gt = await gr.text();
+  if (!gr.ok) { json(res, 502, { error: "讀取失敗：" + gt.slice(0, 150) }); return; }
+  let games = [];
+  try { games = JSON.parse(gt); } catch (e) {}
+  if (!games.length) { json(res, 200, { rows: [] }); return; }
+  const ids = games.map((g) => encodeURIComponent(String(g.id))).join(",");
+  const pr = await sb("/rest/v1/players?select=game_id,name,score&game_id=in.(" + ids + ")", { headers: serviceHeaders() });
+  let players = [];
+  if (pr.ok) { try { players = JSON.parse(await pr.text()); } catch (e) {} }
+  const byGame = {};
+  players.forEach((p) => { (byGame[p.game_id] = byGame[p.game_id] || []).push(p); });
+  const rows = games.map((g) => ({
+    pin: g.pin,
+    status: g.status,
+    count: g.count,
+    time_limit: g.time_limit,
+    created_at: g.created_at,
+    players: (byGame[g.id] || []).sort((a, b) => (b.score || 0) - (a.score || 0)).map((p) => ({ name: p.name, score: p.score || 0 }))
+  }));
+  json(res, 200, { rows });
+}
+
+async function handleDuelReport(res, url) {
+  const pin = String(url.searchParams.get("pin") || "").replace(/\D/g, "").slice(0, 6);
+  if (!pin) { json(res, 400, { error: "缺少對戰碼。" }); return; }
+  const gr = await sb("/rest/v1/games?select=id,pin,status,count,time_limit,created_at,questions&bank=eq.duel&pin=eq." + pin + "&limit=1", { headers: serviceHeaders() });
+  const gt = await gr.text();
+  if (!gr.ok) { json(res, 502, { error: "讀取失敗：" + gt.slice(0, 150) }); return; }
+  let games = [];
+  try { games = JSON.parse(gt); } catch (e) {}
+  const g = games[0];
+  if (!g) { json(res, 404, { error: "找不到此對戰。" }); return; }
+  const pr = await sb("/rest/v1/players?select=id,name,score&game_id=eq." + encodeURIComponent(String(g.id)) + "&order=score.desc", { headers: serviceHeaders() });
+  const ar = await sb("/rest/v1/answers?select=player_id,q_index,option,correct,points&game_id=eq." + encodeURIComponent(String(g.id)) + "&order=q_index.asc", { headers: serviceHeaders() });
+  let players = [], answers = [];
+  if (pr.ok) { try { players = JSON.parse(await pr.text()); } catch (e) {} }
+  if (ar.ok) { try { answers = JSON.parse(await ar.text()); } catch (e) {} }
+  const qs = Array.isArray(g.questions) ? g.questions : [];
+  const review = [];
+  for (let i = 0; i < Math.min(g.count, qs.length); i++) {
+    const q = qs[i];
+    if (!q) continue;
+    review.push({
+      q: q.q,
+      options: q.options,
+      correct: q.c,
+      picks: players.map((p) => {
+        const a = answers.find((x) => x.player_id === p.id && x.q_index === i);
+        return { name: p.name, option: a ? a.option : null, correct: a ? !!a.correct : false, points: a ? a.points || 0 : 0 };
+      })
+    });
+  }
+  json(res, 200, {
+    pin: g.pin,
+    status: g.status,
+    count: g.count,
+    time_limit: g.time_limit,
+    created_at: g.created_at,
+    players: players.map((p) => ({ name: p.name, score: p.score || 0 })).sort((a, b) => b.score - a.score),
+    review
+  });
+}
+
 module.exports = async (req, res) => {
-  const op = new URL(req.url, "http://x").searchParams.get("op") || "";
+  const url = new URL(req.url, "http://x");
+  const op = url.searchParams.get("op") || "";
   try {
     if (op === "verify") {
       if (req.method !== "POST") { json(res, 405, { error: "Method not allowed" }); return; }
@@ -282,6 +351,8 @@ module.exports = async (req, res) => {
     if (op === "finalize") { await handleFinalize(req, res); return; }
     if (op === "leaderboard") { await handleLeaderboard(req, res); return; }
     if (op === "bank-override") { await handleBankOverridePost(req, res); return; }
+    if (op === "duel-games" && req.method === "GET") { await handleDuelGames(res); return; }
+    if (op === "duel-report" && req.method === "GET") { await handleDuelReport(res, url); return; }
 
     json(res, 400, { error: "未知的操作。" });
   } catch (err) {

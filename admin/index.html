@@ -249,6 +249,33 @@
 
       .badge.live { background: rgb(27 127 59 / 12%); color: #1b7f3b; }
       .dark-mode .badge.live { background: rgb(123 211 154 / 14%); color: #7bd39a; }
+      .badge.ended { background: var(--hairline-soft); color: var(--muted); }
+
+      /* ---- 對戰記錄（多人對戰） ---- */
+      .duel-row { display: flex; flex-direction: column; gap: 0.55rem; }
+      .duel-row-head { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+      .duel-row-head .spacer { flex: 1; }
+      .duel-pin { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 600; letter-spacing: 0.08em; color: var(--ink); font-variant-numeric: tabular-nums; }
+      .duel-meta { font-size: 0.82rem; color: var(--muted); }
+      .duel-date { margin-left: auto; font-size: 0.78rem; color: var(--muted-soft, var(--muted)); font-variant-numeric: tabular-nums; }
+      .duel-row-players { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.88rem; color: var(--ink); }
+      .duel-player b { margin-left: 0.3rem; font-variant-numeric: tabular-nums; }
+      .duel-detail { align-self: flex-start; }
+      .duel-report-card { display: flex; flex-direction: column; gap: 0.9rem; }
+      .duel-standings { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.92rem; }
+      .duel-standings li { display: flex; align-items: center; gap: 0.6rem; border: 1px solid var(--hairline); border-radius: 10px; padding: 0.5rem 0.8rem; }
+      .dst-rank { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--hairline-soft); color: var(--muted); font-size: 0.78rem; font-weight: 700; flex-shrink: 0; }
+      .duel-standings li:first-child .dst-rank { background: #efe4c8; color: #7a5c14; }
+      .dst-score { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .duel-sec-title { margin: 0.4rem 0 0; font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+      .duel-q { border: 1px solid var(--hairline); border-radius: 10px; padding: 0.7rem 0.95rem; margin-top: 0.6rem; }
+      .duel-q-t { margin: 0; font-weight: 600; font-size: 0.9rem; color: var(--ink); }
+      .duel-q-opts { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; }
+      .duel-q-picks { margin: 0.35rem 0 0; font-size: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+      .pk-ok { color: #1b7f3b; font-weight: 600; }
+      .pk-no { color: #b3261e; }
+      .dark-mode .pk-ok { color: #7bd39a; }
+      .dark-mode .pk-no { color: #f28779; }
       /* ---- 題庫 ---- */
       .bank-list { max-height: 480px; overflow-y: auto; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
       .bank-item { padding: 0.7rem 1rem; border-bottom: 1px solid var(--hairline); }
@@ -356,6 +383,7 @@
             <div class="tabs" role="tablist" aria-label="管理後台分頁">
               <button class="tab" role="tab" id="tabBtn-pdfs" aria-controls="tab-pdfs" aria-selected="true" data-tab="pdfs" tabindex="0">資源管理</button>
               <button class="tab" role="tab" id="tabBtn-board" aria-controls="tab-board" aria-selected="false" data-tab="board" tabindex="-1">排行榜記錄</button>
+              <button class="tab" role="tab" id="tabBtn-duels" aria-controls="tab-duels" aria-selected="false" data-tab="duels" tabindex="-1">對戰記錄</button>
               <button class="tab" role="tab" id="tabBtn-bank" aria-controls="tab-bank" aria-selected="false" data-tab="bank" tabindex="-1">題庫</button>
               <button class="tab" role="tab" id="tabBtn-distract" aria-controls="tab-distract" aria-selected="false" data-tab="distract" tabindex="-1">選項抽查</button>
             </div>
@@ -436,6 +464,17 @@
                 </table>
               </div>
               <p class="admin-sub" id="boardCount" style="margin-top: 0.8rem;"></p>
+            </section>
+
+            <!-- ======== 對戰記錄 ======== -->
+            <section id="tab-duels" role="tabpanel" aria-labelledby="tabBtn-duels" class="hidden">
+              <div class="board-tools reveal">
+                <span class="board-mode">多人對戰</span>
+                <span class="spacer"></span>
+                <button type="button" class="btn sm" id="duelsRefresh">重新載入</button>
+              </div>
+              <div class="list reveal" id="duelsList" style="--reveal-delay: 60ms;"><div class="empty">載入中…</div></div>
+              <div id="duelReport"></div>
             </section>
 
             <!-- ======== 題庫 ======== -->
@@ -601,10 +640,11 @@
             x.setAttribute("aria-selected", String(sel));
             x.tabIndex = sel ? 0 : -1;
           });
-          ["pdfs", "board", "bank", "distract"].forEach(function (name) {
+          ["pdfs", "board", "duels", "bank", "distract"].forEach(function (name) {
             $("tab-" + name).classList.toggle("hidden", name !== t.dataset.tab);
           });
           if (t.dataset.tab === "board" && !boardLoaded) { loadBoard(); }
+          if (t.dataset.tab === "duels" && !duelsLoaded) { loadDuels(); }
           if (t.dataset.tab === "bank" && !bankLoaded) { loadBank(); }
           if (t.dataset.tab === "distract" && !distractLoaded) { loadDistract(); }
         }
@@ -1078,6 +1118,86 @@
             .catch(function (err) { alert(err.message); })
             .finally(function () { updateDeleteBtn(); });
         });
+
+        /* ===================== 對戰記錄（多人對戰） ===================== */
+        var duelsLoaded = false;
+        var DUEL_STATUS = { lobby: "等待中", question: "進行中", reveal: "進行中", ended: "已結束" };
+        var DUEL_LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+        function loadDuels() {
+          $("duelsList").innerHTML = '<div class="empty">載入中…</div>';
+          $("duelReport").innerHTML = "";
+          api("duel-games").then(function (d) {
+            duelsLoaded = true;
+            renderDuels(d.rows || []);
+          }).catch(function (err) {
+            $("duelsList").innerHTML = '<div class="empty">' + esc(err.message) + "</div>";
+          });
+        }
+
+        function renderDuels(rows) {
+          if (!rows.length) {
+            $("duelsList").innerHTML = '<div class="empty">還沒有任何對戰記錄。</div>';
+            return;
+          }
+          $("duelsList").innerHTML = rows.map(function (r) {
+            var players = (r.players || []).map(function (p) {
+              return '<span class="duel-player">' + esc(p.name) + '<b>' + p.score + "</b></span>";
+            }).join("") || '<span class="duel-player">（無玩家）</span>';
+            return '<div class="card duel-row">' +
+              '<div class="duel-row-head">' +
+                '<span class="duel-pin">' + esc(String(r.pin)) + "</span>" +
+                '<span class="badge' + (r.status === "ended" ? " ended" : " live") + '">' + (DUEL_STATUS[r.status] || esc(r.status)) + "</span>" +
+                '<span class="duel-meta">' + r.count + " 題 · 每題 " + r.time_limit + " 秒</span>" +
+                '<span class="duel-date">' + fmtBoardDate(r.created_at) + "</span>" +
+              "</div>" +
+              '<div class="duel-row-players">' + players + "</div>" +
+              '<button type="button" class="btn sm duel-detail" data-pin="' + esc(String(r.pin)) + '">查看詳情</button>' +
+            "</div>";
+          }).join("");
+          Array.prototype.forEach.call(document.querySelectorAll(".duel-detail"), function (btn) {
+            btn.addEventListener("click", function () { loadDuelReport(btn.dataset.pin); });
+          });
+        }
+
+        function loadDuelReport(pin) {
+          var box = $("duelReport");
+          box.innerHTML = '<div class="card"><div class="empty">載入中…</div></div>';
+          api("duel-report&pin=" + encodeURIComponent(pin)).then(function (d) {
+            var players = (d.players || []).map(function (p, i) {
+              return "<li><span class=\"dst-rank\">" + (i + 1) + "</span>" + esc(p.name) + "<span class=\"dst-score\">" + p.score + " 分</span></li>";
+            }).join("");
+            var review = (d.review || []).map(function (r, i) {
+              var opts = (r.options || []).map(function (o, oi) {
+                return "<span>" + DUEL_LETTERS[oi] + ". " + esc(o) + (r.correct === oi ? " ✓" : "") + "</span>";
+              }).join("");
+              var picks = (r.picks || []).map(function (p) {
+                return '<span class="' + (p.correct ? "pk-ok" : "pk-no") + '">' + esc(p.name) + "：" +
+                  (p.option == null ? "未答" : esc((r.options || [])[p.option] || "")) + " +" + p.points + "</span>";
+              }).join("");
+              return '<div class="duel-q"><p class="duel-q-t">' + (i + 1) + ". " + esc(r.q) + "</p>" +
+                '<p class="duel-q-opts">' + opts + "</p>" +
+                '<p class="duel-q-picks">' + picks + "</p></div>";
+            }).join("");
+            box.innerHTML = '<div class="card duel-report-card">' +
+              '<div class="duel-row-head">' +
+                '<span class="duel-pin">' + esc(String(d.pin)) + "</span>" +
+                '<span class="badge' + (d.status === "ended" ? " ended" : " live") + '">' + (DUEL_STATUS[d.status] || esc(d.status)) + "</span>" +
+                '<span class="duel-meta">' + d.count + " 題 · 每題 " + d.time_limit + " 秒 · " + fmtBoardDate(d.created_at) + "</span>" +
+                '<span class="spacer"></span>' +
+                '<button type="button" class="btn sm" id="duelReportClose">關閉</button>' +
+              "</div>" +
+              '<ol class="duel-standings">' + (players || "<li>（無玩家）</li>") + "</ol>" +
+              '<p class="duel-sec-title">逐題作答</p>' + (review || '<div class="empty">沒有題目資料。</div>') +
+            "</div>";
+            $("duelReportClose").addEventListener("click", function () { box.innerHTML = ""; });
+            box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }).catch(function (err) {
+            box.innerHTML = '<div class="card"><div class="empty">' + esc(err.message) + "</div></div>";
+          });
+        }
+
+        $("duelsRefresh").addEventListener("click", loadDuels);
 
         /* ===================== 題庫（檢視／編輯／刪除／匯入選項） ===================== */
         var bankLoaded = false;
