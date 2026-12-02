@@ -2086,6 +2086,9 @@
           document.head.appendChild(s);
         }
         function refreshLobby() {
+          // 遊戲已開跑：不得重建 QUESTIONS——遲到的題庫覆寫回呼會重新洗牌，
+          // 令玩家眼前的題目中途變成另一題（首題尤其明顯）。
+          if (started) return;
           if (buildQuestions()) {
             $("bankName").textContent = bankDisplayName();
             $("lobbyCount").textContent = String(QUESTIONS.length);
