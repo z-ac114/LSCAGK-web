@@ -121,6 +121,8 @@
       .seg-btn.active { background: rgb(212 37 34 / 18%); color: var(--on-dark); box-shadow: inset 0 0 0 1px rgb(212 37 34 / 45%); }
       .seg-btn:focus-visible { outline: 2px solid var(--v-red); outline-offset: 2px; }
       .join-form { display: flex; flex-direction: column; gap: 0.8rem; }
+      /* 本頁樣式載入於 styles.css 之後，同權重會蓋過全域 .hidden —— 提高權重讓分頁切換生效 */
+      .join-form.hidden { display: none; }
       .btn-block { width: 100%; }
       .form-err { min-height: 1.2em; margin: 0; font-size: 0.88rem; color: var(--err-dark); text-align: center; }
       .join-error {
