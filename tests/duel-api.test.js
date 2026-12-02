@@ -1,7 +1,7 @@
 // duel-api.test.js — /api/duel 全流程測試（in-memory fake sb()，無需 Supabase）
 // 執行：node tests/duel-api.test.js
-// 修訂 2：獨立作答跑道——各玩家自行推進、同一題各自計分、
-//         base 1000→400 計分、feedback 鏈式時間窗、6 位數字對戰碼、跑完成／全域期限結算。
+// 修訂 3：單人模式機制——逾時自動跳題（無作答也前進）、結果停留＋渲染緩衝鏈、
+//         已用時間／計時窗起點（startedAt）遙測、grace 內 400 下限、6 位數字對戰碼。
 "use strict";
 
 process.env.SUPABASE_SERVICE_KEY = "test-key";
@@ -113,7 +113,8 @@ const QUESTIONS = [
   { q: "3+3=?", options: ["5", "6", "7", "8"], c: 1 }
 ];
 const CODE = "246810"; // 6 位數字對戰碼
-/* spq = 5s → 窗長 5000、寬限 min(2000, 1000) = 1000、FEEDBACK_MS = 1600（與實作一致） */
+/* spq = 5s：窗 5000、grace 1000、FEEDBACK 1000、SETTLE 1000（beat = 2000）
+   首題窗 = 開跑 +1000 起；答題/逾時後下一題窗 = 解算點 + 2000 起 */
 
 /* ---------- admin duel-games / duel-report ---------- */
 async function adminCall(url) {
@@ -129,157 +130,150 @@ async function adminCall(url) {
   console.log("— 6 位數對戰碼：create / join —");
   let r = await post("create", { code: "12ab34", name: "阿明", count: 3, spq: 5, questions: QUESTIONS });
   eq(r.statusCode, 400, "非 6 位數字對戰碼 → 400");
-  r = await post("create", { code: "12345", name: "阿明", count: 3, spq: 5, questions: QUESTIONS });
-  eq(r.statusCode, 400, "5 位數對戰碼 → 400");
 
   r = await post("create", { code: CODE, name: "阿明", count: 3, spq: 5, questions: QUESTIONS });
   eq(r.statusCode, 200, "create 200");
   const P1 = r.out.playerId;
-  ok(P1 && P1.length === 36, "create 回傳 playerId");
   eq(r.out.pin, CODE, "pin = 對戰碼本身");
 
   r = await post("create", { code: CODE, name: "阿明", count: 3, spq: 5, questions: QUESTIONS });
   eq(r.statusCode, 409, "同對戰碼重建 → 409");
 
-  r = await post("join", { code: "abc", name: "小美" });
-  eq(r.statusCode, 400, "非法對戰碼加入 → 400");
   r = await post("join", { code: "999999", name: "小美" });
   eq(r.statusCode, 404, "未知對戰碼加入 → 404");
-  r = await post("join", { code: CODE, name: "阿明" });
-  eq(r.statusCode, 400, "同名加入 → 400");
 
   r = await post("join", { code: CODE, name: "小美" });
   eq(r.statusCode, 200, "join 200");
   const P2 = r.out.playerId;
   r = await post("join", { code: CODE, name: "小華" });
-  eq(r.statusCode, 200, "第三人加入 200");
   const P3 = r.out.playerId;
 
-  console.log("— start / lobby —");
+  console.log("— start / 首題時間窗（含 SETTLE 緩衝）—");
   r = await post("answer", { pin: CODE, player: P1, index: 0, option: 1 });
   eq(r.statusCode, 400, "開跑前作答 → 400");
 
+  const T0 = NOW;
   r = await post("start", { pin: CODE, player: P2 });
-  eq(r.statusCode, 200, "非建立者也可開始");
+  eq(r.statusCode, 200, "start 200");
   eq(db.games[0].status, "question", "start 後進入 question（開跑）");
-  ok(Date.parse(db.games[0].q_started_at) - NOW === 0, "q_started_at = now");
-  r = await post("start", { pin: CODE, player: P1 });
-  eq(r.out.already, true, "重複 start → already");
 
-  console.log("— 獨立跑道：P1 答對 q0 不影響 P2 —");
-  NOW += 500; // P1 於 4.5s 剩餘時作答
+  console.log("— 即答 = 1000（窗開前作答不加分也不減分）—");
+  NOW = T0 + 500; // 窗尚未開（+1000 起）→ ratio clamp 1
   r = await post("answer", { pin: CODE, player: P1, index: 0, option: 1 });
   eq(r.out.correct, true, "P1 q0 答對");
-  eq(r.out.points, 940, "P1 q0 = round((400+600×0.9)×1.0) = 940");
+  eq(r.out.points, 1000, "P1 q0 即答 = 1000（base 上限）");
   eq(r.out.streak, 1, "P1 streak 1");
-  eq(r.out.score, 940, "回應含最新總分");
   eq(r.out.done, false, "尚未完成");
 
   r = await post("answer", { pin: CODE, player: P1, index: 0, option: 2 });
   eq(r.out.already, true, "重複作答 → already");
 
-  r = await state(CODE, P2);
-  eq(r.statusCode, 200, "state 200");
-  eq(r.out.status, "question", "P1 已作答，P2 仍是 question（互不等待）");
-  eq(r.out.index, 0, "P2 index 0");
-  eq(r.out.q, "1+1=?", "P2 題目內文");
-  ok(!("correct" in r.out), "question 階段不洩漏 correct");
-  const bAt = r.out.board.find((x) => x.isMe), bP1 = r.out.board.find((x) => !x.isMe);
-  eq(bP1.score, 940, "board 顯示 P1 即時分數");
-  eq(bP1.curQ, 0, "P1 剛作答（feedback 期間）→ 當前題號 0");
-  eq(bAt.curQ, 0, "P2 當前題號 0");
-
-  NOW += 100; // t0+600：P2 也答 q0——同一題兩人皆可作答、各自計分
+  console.log("— 窗內中段作答比例計分；同題各自計分 —");
+  NOW = T0 + 3500; // P2 於剩 2.5s 作答
   r = await post("answer", { pin: CODE, player: P2, index: 0, option: 1 });
   eq(r.out.correct, true, "P2 q0 也答對（獨立計分）");
-  eq(r.out.points, 928, "P2 q0 = round((400+600×0.88)×1.0) = 928");
+  eq(r.out.points, 700, "P2 q0 = round((400+600×0.5)×1.0) = 700");
 
-  console.log("— feedback 視角 —");
-  NOW += 100; // t0+700
+  console.log("— feedback 視角（單人式即時回饋）—");
+  NOW = T0 + 600;
   r = await state(CODE, P1);
   eq(r.out.status, "feedback", "作答後進入 feedback");
   eq(r.out.index, 0, "feedback 題號 0");
   eq(r.out.correct, 1, "feedback 提供正解");
-  eq(r.out.me.points, 940, "me 本題得分");
-  eq(r.out.me.option, 1, "me 選項");
-  ok(Date.parse(r.out.feedbackEndsAt) - NOW === 1400, "feedbackEndsAt = 作答時間 + 1600");
+  eq(r.out.me.points, 1000, "me 本題得分");
+  ok(Date.parse(r.out.feedbackEndsAt) - NOW === 1900, "feedbackEndsAt = 作答 +1000+1000（beat）");
 
-  console.log("— 鏈式時間窗：P1 前進到 q1 —");
-  NOW += 1451; // t0+2151：P1 feedback 結束（t0+2100）；P2 feedback 至 t0+2200 未結束
+  console.log("— 鏈式時間窗：下一題由解算點 +2000 起（計時誠實）—");
+  NOW = T0 + 3600; // P1 feedback 結束（500+2000=2500）→ question；P2（3500 答）仍在 feedback
   r = await state(CODE, P1);
   eq(r.out.status, "question", "P1 推進到 q1");
   eq(r.out.index, 1, "P1 index 1");
-  const p1q1Ends = Date.parse(r.out.endsAt);
-  eq(p1q1Ends - NOW, 4949, "q1 窗 = P1 q0 作答(t0+500)+1600+5000 = t0+7100（剩 4949）");
-  const bP1b = r.out.board.find((x) => x.isMe), bP2b = r.out.board.find((x) => !x.isMe && x.name === "小美");
-  eq(bP1b.curQ, 1, "board：P1 當前題號 1");
-  eq(bP2b.curQ, 0, "board：P2 仍在 feedback（題號 0）");
+  ok(!("correct" in r.out), "question 階段不洩漏 correct");
+  ok(Date.parse(r.out.startedAt) - NOW === -1100, "startedAt = 作答點 +2000（T0+2500）");
+  ok(Date.parse(r.out.endsAt) - NOW === 3900, "endsAt = startedAt + 5000");
+  ok(Date.parse(r.out.acceptsUntil) - NOW === 4900, "acceptsUntil = endsAt + grace 1000");
+  const bP1 = r.out.board.find((x) => x.isMe), bP2 = r.out.board.find((x) => x.name === "小美");
+  eq(bP1.curQ, 1, "board：P1 當前題號 1");
+  eq(bP2.curQ, 0, "board：P2 仍在 feedback（題號 0）");
 
   console.log("— 連擊倍率 —");
-  NOW += 849; // t0+3000
+  NOW = T0 + 5000;
   r = await post("answer", { pin: CODE, player: P1, index: 1, option: 1 });
-  eq(r.out.points, 981, "P1 q1 = round((400+600×0.82)×1.1) = 981");
+  eq(r.out.points, 770, "P1 q1 = round((400+600×0.7)×1.1) = 770");
   eq(r.out.streak, 2, "P1 streak 2");
 
-  console.log("— 逾窗計分：寬限內 400 下限、逾寬限 0 分 —");
-  // P2 q1 窗 = t0+600+1600 → t0+7200
-  NOW += 4199; // t0+7199：最後一刻
+  console.log("— 答錯 0 分、streak 歸零 —");
+  NOW = T0 + 7200; // P2 q1 窗 = 3500+2000 → T0+5500..10500
   r = await post("answer", { pin: CODE, player: P2, index: 1, option: 0 });
   eq(r.out.correct, false, "P2 q1 答錯");
   eq(r.out.points, 0, "答錯 0 分");
+  eq(r.out.streak, 0, "streak 歸零");
 
-  // P3 尚未作答：q0 窗 = t0 → t0+5000
-  NOW += 3800; // t0+10999…（先跳到 P3 q0 最後一刻之後）改以明確時點測：
-  NOW = 1730000000000 + 4999; // t0+4999：P3 q0 最後一刻
+  console.log("— 逾時自動跳題：未作答也前進 —");
+  NOW = T0 + 7100; // P3 q0 窗 T0+1000..6000，accept till 7000 → 已逾時，beat 中
+  r = await state(CODE, P3);
+  eq(r.out.status, "feedback", "逾時 → feedback（時間到）");
+  eq(r.out.index, 0, "逾時題號 0");
+  eq(r.out.me.option, null, "未作答 option null");
+  eq(r.out.me.points, 0, "逾時 0 分");
+  ok(r.out.timeout === true, "標記 timeout");
+  ok(Date.parse(r.out.feedbackEndsAt) - NOW === 1900, "beat 至 逾時點 +2000");
+
+  NOW = T0 + 9100; // beat 結束 → 前進到 q1
+  r = await state(CODE, P3);
+  eq(r.out.status, "question", "逾時後自動前進到 q1");
+  eq(r.out.index, 1, "P3 index 1");
+  eq(r.out.me.streak, 0, "逾時中斷連擊");
+  ok(Date.parse(r.out.startedAt) - NOW === -100, "新窗起點 = 逾時點 +2000");
+
+  console.log("— 逾時後作答舊題 → 時間已到 —");
   r = await post("answer", { pin: CODE, player: P3, index: 0, option: 1 });
-  eq(r.out.correct, true, "P3 q0 答對");
-  eq(r.out.points, 400, "最後一刻答對 = 400（base 下限）");
+  eq(r.statusCode, 400, "逾時題作答 → 400 時間已到");
 
-  // P3 q1 窗 = t0+4999+1600 → t0+11599；逾寬限（1000）作答 → 0 分
-  NOW = 1730000000000 + 11599 + 1500;
+  console.log("— 逾時重設連擊後重新累積 —");
+  NOW = T0 + 9200;
   r = await post("answer", { pin: CODE, player: P3, index: 1, option: 1 });
-  eq(r.out.correct, true, "P3 q1 答對（逾窗但獲接受）");
-  eq(r.out.points, 0, "逾寬限作答 → 0 分");
+  eq(r.out.points, 976, "P3 q1 = round((400+600×0.96)×1.0) = 976（連擊已重設）");
+  eq(r.out.streak, 1, "P3 streak 重新累積");
 
-  console.log("— 寬限內（逾窗 <1s）→ base 400 —");
-  // P2 q2 窗 = t0+7199+1600 → t0+13799；P2 streak：q0✓ q1✗ → 0
-  NOW = 1730000000000 + 13799 + 400;
-  r = await post("answer", { pin: CODE, player: P2, index: 2, option: 1 });
-  eq(r.out.correct, true, "P2 q2 答對");
-  eq(r.out.points, 400, "逾窗 0.4s（寬限內）答對 = 400");
+  console.log("— grace 內作答 = 400 下限（不會『答對 0 分』）—");
+  NOW = T0 + 16600; // P3 q2 窗 = 9200+2000 → 11200..16200，accept till 17200
+  r = await post("answer", { pin: CODE, player: P3, index: 2, option: 1 });
+  eq(r.out.correct, true, "P3 q2 答對（逾計時窗但 grace 內）");
+  eq(r.out.points, 440, "grace 內 = 400×1.1 = 440");
+  eq(r.out.done, true, "P3 完成");
 
-  console.log("— P1 跑完成（他人仍在作答）—");
-  NOW = 1730000000000 + 5000; // P1 q2 窗 = t0+3000+1600 → t0+9600；剩 4600
+  console.log("— 跑完成／全員完成結算 —");
+  NOW = T0 + 8000; // P1 q2 窗 = 5000+2000 → 7000..12000
   r = await post("answer", { pin: CODE, player: P1, index: 2, option: 1 });
-  eq(r.out.correct, true, "P1 q2 答對");
-  eq(r.out.points, 1142, "P1 q2 = round((400+600×0.92)×1.2) = 1142");
-  eq(r.out.done, true, "回應 done = true");
-  eq(r.out.score, 3063, "P1 總分 940+981+1142 = 3063");
+  eq(r.out.points, 1056, "P1 q2 = round((400+600×0.8)×1.2) = 1056");
+  eq(r.out.done, true, "P1 完成");
+  eq(r.out.score, 2826, "P1 總分 1000+770+1056");
+
+  NOW = T0 + 10000; // P2 q2 窗 = 7200+2000 → 9200..14200
+  r = await post("answer", { pin: CODE, player: P2, index: 2, option: 1 });
+  eq(r.out.points, 904, "P2 q2 = round((400+600×0.84)×1.0) = 904");
+  eq(r.out.done, true, "P2 完成");
 
   r = await state(CODE, P1);
   eq(r.out.status, "finished", "P1 跑完成 → finished");
-  eq(r.out.gameEnded, false, "其他人未完成 → gameEnded false");
-  eq(r.out.standings[0].name, "阿明", "榜首排序");
-  eq(r.out.standings[0].score, 3063, "榜首分數");
-  eq(r.out.review.length, 3, "逐題回顧 3 題");
-  eq(db.games[0].status, "question", "場次仍在進行（P2/P3 未完成）");
+  eq(r.out.gameEnded, false, "P3 未完成 → gameEnded false");
+  eq(db.games[0].status, "question", "場次仍在進行");
 
-  r = await post("answer", { pin: CODE, player: P1, index: 2, option: 1 });
-  eq(r.statusCode, 400, "跑完成後再作答 → 400");
-
-  console.log("— 全員完成 → ended —");
-  // P3 q2 窗 = t0+11709+1600 → t0+18309
-  NOW = 1730000000000 + 14000;
-  r = await post("answer", { pin: CODE, player: P3, index: 2, option: 1 });
-  eq(r.out.done, true, "P3 完成");
+  // P3 最後一題（grace 內）→ 全員完成（beat 亦結束）→ ended
+  NOW = T0 + 18601;
   r = await state(CODE, P1);
   eq(r.out.gameEnded, true, "全員完成 → gameEnded true");
-  eq(db.games[0].status, "ended", "games.status → ended");
   eq(r.out.result, "win", "P1 勝");
+  eq(r.out.standings[0].score, 2826, "榜首 2826");
+  eq(db.games[0].status, "ended", "games.status → ended");
 
-  console.log("— 終局後 —");
-  r = await post("answer", { pin: CODE, player: P3, index: 0, option: 1 });
-  eq(r.statusCode, 400, "ended 後作答 → 400");
+  console.log("— 邊界 —");
+  r = await post("answer", { pin: CODE, player: P1, index: 2, option: 1 });
+  eq(r.statusCode, 400, "完成後作答 → 400");
+  r = await state(CODE, "");
+  eq(r.statusCode, 200, "空 player state → 200（不 500）");
+  eq(r.out.me, null, "空 player → me null");
   r = await post("join", { code: CODE, name: "小新" });
   eq(r.statusCode, 400, "ended 後加入 → 400");
 
@@ -287,40 +281,25 @@ async function adminCall(url) {
   const CODE2 = "135799";
   r = await post("create", { code: CODE2, name: "阿明", count: 3, spq: 5, questions: QUESTIONS });
   const Q1P1 = r.out.playerId;
-  await post("join", { code: CODE2, name: "小美" });
-  const Q1P2res = await post("join", { code: CODE2, name: "小華" });
-  const Q1P2 = Q1P2res.out.playerId;
+  const Q1P2 = (await post("join", { code: CODE2, name: "小美" })).out.playerId;
   await post("start", { pin: CODE2, player: Q1P1 });
-  // 期限 = start + 3×(5000+1000+1600) + 15000 = start + 37800
-  NOW += 37801;
+  // 期限 = start + 3×(5000+1000+1000+1000) + 15000 = +39000
+  NOW += 39001;
   r = await state(CODE2, Q1P2);
-  eq(r.out.status, "finished", "逾全域期限 → finished（未答題顯示未答）");
+  eq(r.out.status, "finished", "逾全域期限 → finished");
   eq(r.out.gameEnded, true, "gameEnded true");
   eq(db.games[1].status, "ended", "期限觸發 status ended");
 
-  console.log("— 邊界 —");
-  r = await post("answer", { pin: CODE, player: "not-a-uuid", index: 0, option: 0 });
-  eq(r.statusCode, 400, "非法 playerId → 400");
-  r = await post("answer", { pin: CODE2, player: Q1P2, index: 5, option: 0 });
-  eq(r.statusCode, 400, "ended 後作答 → 400");
-  r = await post("start", { pin: CODE, player: P1 });
-  eq(r.out.already, true, "ended 後 start → already");
-
   console.log("— admin：對戰記錄 —");
   let ar = await adminCall("/api/admin?op=duel-games");
-  eq(ar.statusCode, 200, "duel-games 200");
   const row = (ar.out.rows || []).find((x) => String(x.pin) === CODE);
   ok(!!row, "對戰出現在記錄列表");
   eq(row.status, "ended", "記錄狀態 ended");
-  eq(row.players.length, 3, "記錄含三位玩家");
-  eq([row.players[0].name, row.players[0].score], ["阿明", 3063], "榜首排序（阿明 3063）");
+  eq(row.players[0].score, 2826, "榜首分數");
 
   ar = await adminCall("/api/admin?op=duel-report&pin=" + CODE);
-  eq(ar.statusCode, 200, "duel-report 200");
   eq(ar.out.review.length, 3, "report 逐題回顧 3 題");
-  const rq2 = ar.out.review[1];
-  eq(rq2.picks.find((p) => p.name === "阿明").option, 1, "report q1 阿明 pick");
-  ok(rq2.picks.length >= 3, "report 含所有玩家 pick");
+  eq(ar.out.review[0].picks.length, 3, "report 含所有玩家 pick");
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

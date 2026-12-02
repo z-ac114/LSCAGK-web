@@ -2,13 +2,14 @@
 
 > 狀態：已完成（2026-12-01）。實作演進為 2–4 人多人對戰＋即時排行榜（MAX_PLAYERS_DUEL=4）。
 > 修訂 2（2026-12-02 已完成）：獨立作答跑道＋6 位數字對戰碼（見下方「修訂 2」）。
->   測試：node tests/duel-api.test.js（85 斷言）；瀏覽器雙分頁全流程已驗證
->   （各自作答同題各自計分、連擊 ×1.1/×1.2、排行榜 Qx/total、跑完成清 session、重載回加入頁、
->   全域期限結算、未答題顯示「未答」）。
->   附帶修復：(1) 終局畫面每秒重繪造成的「隨機刷新」；(2) forEach(sSet) 誤把陣列索引寫入
->   sessionStorage（agkDuelId="1"/agkDuelSeed="2");(3) state 對無效 player 500
->   （me.score on null）；(4) tests/duel-server.js 的 fake 未蓋 created_at 戳記。
->   死碼清理：舊共用揭示流程的 .rv-*／.pick-list／.pts-pop／.submitted／.spinner／.interlude CSS。
+> 修訂 3（2026-12-02 已完成）：單人模式機制——
+>   逾時自動跳題（deriveRun 時序行走：未答題過窗+grace 即 0 分結算、連擊重設、自動前進）；
+>   結果停留 FEEDBACK_MS 1000＋渲染緩衝 SETTLE_MS 1000 鏈式推進（下一題計時窗自此起才開，
+>   客�端有完整作答時間——修正「答對 0 分」：窗內答對必得 400–1000）；
+>   計時誠實化：question payload 附 startedAt/acceptsUntil，進度條由窗起點起畫、
+>   顯示已用秒數；回饋改單人式（按鍵綠/紅＋正解金章＋要點條，不再整頁切換）；
+>   結果停留期間 300ms 快速輪詢（消除 1s 量化延遲）；預設秒／題 15。
+>   測試：74 斷言；瀏覽器驗證：即答 1000、逾時跳題、時間到回饋、誠實計時、跑完成結算。
 
 ## 修訂 2：獨立跑道（self-paced runs）＋ 6 位數對戰碼
 

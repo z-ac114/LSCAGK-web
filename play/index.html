@@ -222,18 +222,14 @@
       .ans-plum { background: #7d4273; }
       .ans-green { background: #2f7a52; }
       .ans-btn.right { outline: 4px solid var(--gold); outline-offset: -4px; }
+      .ans-btn.good { outline: 4px solid var(--ok-dark); outline-offset: -4px; filter: brightness(1.08); }
+      .ans-btn.bad { outline: 4px solid var(--err-dark); outline-offset: -4px; filter: saturate(0.7) brightness(0.85); }
       .ans-btn.picked { outline: 3px solid rgb(250 249 245 / 90%); outline-offset: -3px; transform: scale(0.98); }
-      .ans-btn.dim { opacity: 0.35; }
 
-      /* ===== 揭曉（判定 + 連擊） ===== */
-      .verdict { text-align: center; margin: 1rem 0 1.1rem; }
-      .verdict .v-big {
-        font-family: "Noto Serif TC", serif; font-size: clamp(2rem, 8vw, 2.7rem); font-weight: 500;
-        animation: vpop 320ms ease; line-height: 1.2;
-      }
+      /* ===== 即時回饋要點（單人式） ===== */
+      .pts-good { color: var(--ok-dark); font-weight: 700; }
+      .pts-bad { color: var(--err-dark); font-weight: 700; }
       @keyframes vpop { 0% { transform: scale(0.72); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-      .verdict .v-good { color: var(--ok-dark); }
-      .verdict .v-bad { color: var(--err-dark); }
       /* 揭曉全螢幕色調閃動（正確＝綠／錯誤＝紅） */
       body.flash-good::after, body.flash-bad::after {
         content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 6;
@@ -242,7 +238,7 @@
       body.flash-good::after { background: radial-gradient(circle at 50% 55%, rgb(123 211 154 / 25%), transparent 62%); }
       body.flash-bad::after { background: radial-gradient(circle at 50% 55%, rgb(242 135 121 / 22%), transparent 62%); }
       @keyframes tintflash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
-      .verdict .v-sub { color: var(--on-dark-mute); font-size: 1rem; margin: 0.35rem 0 0; font-variant-numeric: tabular-nums; }
+      /* （.verdict 大字已由單人式按鍵回饋取代） */
       .v-streak {
         display: inline-flex; align-items: center; gap: 5px; margin-top: 0.6rem;
         padding: 0.32rem 0.85rem; border-radius: 9999px;
@@ -263,10 +259,10 @@
         position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
         overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
       }
-      .q-text:focus, .verdict:focus, .board-title:focus { outline: none; }
+      .q-text:focus, .board-title:focus { outline: none; }
 
       @media (prefers-reduced-motion: reduce) {
-        .view-anim, .board-row, .verdict .v-big, .ans-btn, .v-streak, .streak-chip, .play-glow-a, .play-glow-b,
+        .view-anim, .board-row, .ans-btn, .v-streak, .streak-chip, .play-glow-a, .play-glow-b,
         .pod .p-block, .shake, .join-box > *, .wait-player, .wait-dot, .btn-glow::after,
         .winner-banner { animation: none !important; transition: none !important; }
         .timer-fill { transition: none !important; }
@@ -469,7 +465,7 @@
         var lastRenderKey = "";
         var rafId = 0;
         var lastBoard = null; // 最近一次 state 的排行榜（作答回應渲染 feedback 時沿用）
-        var FEEDBACK_MS = 1600; // 與 api/duel.js 一致：作答後結果停留
+        var FEEDBACK_MS = 1000; // 與 api/duel.js 一致：作答後結果停留（單人式節奏）
         var bank = null, bankPromise = null;
         var LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -597,8 +593,8 @@
         function optBtns(options, disabled, picked, correct) {
           return options.map(function (o, i) {
             var cls = "ans-btn " + (OPT_CLS[i] || "ans-plum");
-            if (picked === i) cls += " picked";
-            if (correct === i) cls += " right";
+            if (picked === i) cls += picked === correct ? " good" : " bad"; // 單人式：我的選擇綠／紅
+            else if (correct === i) cls += " right";                        // 正確答案金色章
             return '<button type="button" class="' + cls + '" data-opt="' + i + '"' + (disabled ? " disabled" : "") + ">" +
               '<span class="shp" aria-hidden="true">' + (LETTERS[i] || i + 1) + "</span>" +
               '<span class="txt">' + esc(o) + "</span></button>";
@@ -641,7 +637,7 @@
                 "</div>" +
                 '<div class="settings-row">' +
                   '<label>題數<input id="cCount" type="number" min="1" max="50" value="10" inputmode="numeric" /></label>' +
-                  '<label>秒／題<input id="cSpq" type="number" min="3" max="30" value="5" inputmode="numeric" /></label>' +
+                  '<label>秒／題（逾時跳題）<input id="cSpq" type="number" min="3" max="30" value="15" inputmode="numeric" /></label>' +
                 "</div>" +
                 '<button type="submit" class="btn primary btn-block">建立並等待</button>' +
                 '<p class="form-err" id="cMsg" role="alert"></p>' +
@@ -693,7 +689,7 @@
           var name = document.getElementById("cName").value.trim();
           var seed = pendingSeed;
           var count = parseInt(document.getElementById("cCount").value, 10) || 10;
-          var spq = parseInt(document.getElementById("cSpq").value, 10) || 5;
+          var spq = parseInt(document.getElementById("cSpq").value, 10) || 15;
           var msgEl = document.getElementById("cMsg");
           msgEl.textContent = "";
           if (!name) { formShake("createPane"); msgEl.textContent = "請輸入名字。"; return; }
@@ -787,7 +783,7 @@
           });
         }
 
-        /* ---------- 題目（我的跑道） ---------- */
+        /* ---------- 題目（我的跑道；單人式機制） ---------- */
         function renderQuestion(d, initial) {
           var key = "q:" + d.index;
           if (!initial && key === lastRenderKey) { updateQuestion(d); return; }
@@ -804,12 +800,12 @@
                   '<span class="t-num" id="tNum"></span></div>' +
                 '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
                 '<div class="answers" id="optList">' + optBtns(d.options, false, -1, -1) + "</div>" +
-                '<p class="wait-sub" id="qHint">即答最高 1000 分 · 最後一刻 400 分 · 連擊加成</p>' +
+                '<p class="wait-sub" id="qHint"><span id="tElapsed">已用 0.0 秒</span> · 即答最高 1000 分 · 最後一刻 400 分 · 逾時自動跳題</p>' +
               "</div>" +
               (d.board ? lbHtml(d.board, d.total) : "") +
             "</div>", '[data-view-focus]');
           bindOptions(d);
-          startTimerLoop(d.endsAt, d.spq);
+          startTimerLoop(d.startedAt, d.endsAt, d.acceptsUntil);
           if (initial) announce("第 " + (d.index + 1) + " 題：" + d.q, true);
         }
 
@@ -847,7 +843,7 @@
             // 不等輪詢：以回應即時渲染結果（自己的跑道，無須等待他人）
             showFeedback(d, r);
           }).catch(function (err) {
-            if (err.status === 400 && /作答時間|完成|切換/.test(err.message)) { pollTick(); return; }
+            if (err.status === 400 && /作答時間|時間已到|完成|切換/.test(err.message)) { pollTick(); return; }
             // 畫面已被輪詢推進 → 不動作，避免錯誤地重啟舊題的按鈕
             if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
             answeredIndex = -1; chosen = -1;
@@ -869,6 +865,7 @@
           }, true);
         }
 
+        /* ---------- 即時回饋（單人式：按鍵變色＋要點條，不自開新畫面） ---------- */
         function renderFeedback(d, initial) {
           var key = "fb:" + d.index;
           if (key === lastRenderKey) return; // 回應與輪詢擇一渲染，避免重播動畫
@@ -877,28 +874,33 @@
           var opts = optBtns(d.options || [], true, d.me ? d.me.option : -1, d.correct);
           var meGood = d.me && d.me.correct;
           var isLast = d.index >= d.total - 1;
+          var strip;
+          if (meGood) {
+            strip = '<span class="pts-good">答對 +' + d.me.points + " 分</span> · 現時 <strong>" + d.me.score + "</strong> 分";
+          } else if (d.timeout) {
+            strip = '<span class="pts-bad">時間到</span> · 正確答案：' + esc((d.options || [])[d.correct] || "") + " · 不加分";
+          } else {
+            strip = '<span class="pts-bad">未能得分</span> · 正確答案：' + esc((d.options || [])[d.correct] || "");
+          }
           setView(
             '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
               "<div>" +
                 dotsHtml(d.total, d.index + 1) +
                 '<div class="q-top"><span class="q-num">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
                   (d.me ? streakChip(d.me.streak) : "") + "</div>" +
-                '<div class="verdict" data-view-focus tabindex="-1">' +
-                  '<p class="v-big ' + (meGood ? "v-good" : "v-bad") + '">' +
-                    (meGood ? "答對 +" + d.me.points + " 分" : "未能得分") + "</p>" +
-                  '<p class="v-sub">現時 <strong>' + d.me.score + "</strong> 分</p>" +
-                "</div>" +
-                '<h2 class="q-text">' + esc(d.q) + "</h2>" +
+                '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
                 '<div class="answers">' + opts + "</div>" +
-                '<p class="wait-sub">' + (isLast ? "正在結算…" : "下一題即將開始…") + "</p>" +
+                '<p class="wait-sub" id="qHint">' + strip + " · " + (isLast ? "正在結算…" : "下一題即將開始…") + "</p>" +
               "</div>" +
               (d.board ? lbHtml(d.board, d.total) : "") +
             "</div>");
-          // 結果停留結束 → 立即拉取下一題
-          var wait = Math.max(80, Date.parse(d.feedbackEndsAt) - nowMs() + 40);
-          window.setTimeout(function () { if (pin && playerId) pollTick(); }, wait);
+          // 結果停留期間每 300ms 拉一次，直到伺服器推進（避免 1s 輪詢量化延遲吃掉作答時間）
+          var fbPoll = window.setInterval(function () {
+            if (!pin || !playerId || lastRenderKey !== key) { window.clearInterval(fbPoll); return; }
+            pollTick();
+          }, 300);
           if (initial) {
-            announce(meGood ? "答對，加 " + d.me.points + " 分" : "未得分，正確答案是 " + ((d.options || [])[d.correct] || ""), true);
+            announce(meGood ? "答對，加 " + d.me.points + " 分" : d.timeout ? "時間到，正確答案是 " + ((d.options || [])[d.correct] || "") : "未得分，正確答案是 " + ((d.options || [])[d.correct] || ""), true);
           }
         }
 
@@ -1014,17 +1016,24 @@
           if (pollTimer) { window.clearInterval(pollTimer); pollTimer = null; }
         }
 
-        /* ---------- 計時條 ---------- */
-        function startTimerLoop(endsAt, spq) {
+        /* ---------- 計時條（誠實時間窗：startedAt 起計，逾時自動跳題） ---------- */
+        function startTimerLoop(startedAt, endsAt, acceptsUntil) {
           stopTimerLoop();
           var fill = document.getElementById("timerFill");
           var num = document.getElementById("tNum");
+          var elapsedEl = document.getElementById("tElapsed");
           if ((!fill && !num) || !endsAt) return;
-          var totalMs = spq * 1000;
+          var startMs = Date.parse(startedAt) || 0;
+          var endMs = Date.parse(endsAt) || 0;
+          var acceptMs = Date.parse(acceptsUntil) || endMs;
+          var totalMs = Math.max(1, endMs - startMs);
           var lowMs = Math.min(3000, totalMs * 0.3);
+          var lastElapsedTxt = "";
           function frame() {
-            var remain = Date.parse(endsAt) - nowMs();
-            var pct = Math.max(0, Math.min(1, remain / totalMs));
+            var now = nowMs();
+            var remain = endMs - now;
+            var elapsed = Math.max(0, (now - startMs) / 1000);
+            var pct = Math.max(0, Math.min(1, (endMs - Math.max(now, startMs)) / totalMs));
             if (fill) {
               fill.style.transform = "scaleX(" + pct.toFixed(4) + ")"; // 只動 transform，不觸發版面重排
               fill.classList.toggle("low", remain <= lowMs);
@@ -1034,15 +1043,13 @@
               num.textContent = String(sec);
               num.classList.toggle("low", remain <= lowMs);
             }
-            if (remain <= 0) {
-              // 逾窗：仍可作答（0 分），提示切換
-              var h = document.getElementById("qHint");
-              if (h && h.dataset.overdue !== "1") {
-                h.dataset.overdue = "1";
-                h.textContent = "已逾時 — 仍可作答，但本題不加分";
-              }
+            if (elapsedEl) {
+              var txt = now < startMs ? "已用 0.0 秒" : "已用 " + elapsed.toFixed(1) + " 秒";
+              if (remain <= 0 && now < acceptMs) txt = "已用 " + elapsed.toFixed(1) + " 秒 — 最後機會 400 分";
+              else if (now >= acceptMs) txt = "已用 " + elapsed.toFixed(1) + " 秒 — 即將跳題";
+              if (txt !== lastElapsedTxt) { lastElapsedTxt = txt; elapsedEl.textContent = txt; }
             }
-            if (remain > -800) rafId = window.requestAnimationFrame(frame);
+            if (now < acceptMs + 800) rafId = window.requestAnimationFrame(frame);
           }
           frame();
         }

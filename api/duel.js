@@ -17,7 +17,8 @@
 const { readBody, json, serviceHeaders, sb, UUID_RE } = require("../lib/admin-util");
 const { fetchGame, rateLimit, sanitizeQuestion } = require("../lib/game-util");
 
-const FEEDBACK_MS = 1600;        // 作答後的結果停留時間（下一題時間窗亦以此偏移）
+const FEEDBACK_MS = 1000;        // 作答／逾時後的結果停留（單人式即時回饋節奏）
+const SETTLE_MS = 1000;          // 結果停留後的渲染緩衝——下一題計時窗自此起才開走（計時誠實）
 const MAX_PLAYERS_DUEL = 4;
 const MIN_PLAYERS_START = 2;
 const MIN_COUNT = 1, MAX_COUNT = 50;
@@ -40,32 +41,44 @@ async function getAllAnswers(gameId) {
   return r.ok ? JSON.parse(await r.text()) : [];
 }
 
-/* 依全部作答紀錄，導出每位玩家的獨立跑道狀態 */
-function deriveRuns(players, allAnswers, game, now) {
-  const count = game.count;
-  const by = {};
-  players.forEach((p) => { by[p.id] = { rows: [], done: false, streak: 0, curQ: 0 }; });
-  allAnswers.forEach((a) => {
-    const st = by[a.player_id];
-    if (st) st.rows.push(a);
-  });
-  players.forEach((p) => {
-    const st = by[p.id];
-    st.rows.sort((a, b) => a.q_index - b.q_index);
-    const n = st.rows.length;
-    const last = n ? st.rows[n - 1] : null;
-    st.done = n >= count;
-    // 連擊：由最後一題往回數連續答對
-    for (let i = n - 1; i >= 0; i--) {
-      if (st.rows[i].correct) st.streak++;
-      else break;
+/* 依全部作答紀錄，導出「單一玩家」的跑道狀態（單人模式機制）：
+   逐題推進；未作答且逾窗（+grace）→ 該題以 0 分結算並自動跳題；
+   每題解算後經 FEEDBACK_MS＋SETTLE_MS 才開下一題的計時窗（客戶端有完整作答時間）。
+   回傳 { idx, phase: question|feedback|done, windowStart, windowEnd, acceptEnd,
+          resolvedAt, lastRow, streak, timeout } */
+function deriveRun(game, rows, now) {
+  const spqMs = game.time_limit * 1000;
+  const grace = graceMs(game);
+  const beat = FEEDBACK_MS + SETTLE_MS;
+  const sorted = rows.slice().sort((a, b) => a.q_index - b.q_index);
+  let idx = 0, ri = 0, streak = 0;
+  let t = Date.parse(game.q_started_at) + SETTLE_MS; // 首題計時窗起點（留渲染緩衝）
+  while (idx < game.count) {
+    const acceptEnd = t + spqMs + grace;
+    const row = sorted[ri] && sorted[ri].q_index === idx ? sorted[ri] : null;
+    if (row) {
+      const a = Math.min(answerMs(row, acceptEnd), acceptEnd);
+      if (now < a + beat) {
+        return {
+          idx, phase: "feedback", windowStart: t, resolvedAt: a, lastRow: row,
+          streak: row.correct ? streak + 1 : 0, timeout: false
+        };
+      }
+      streak = row.correct ? streak + 1 : 0;
+      t = a + beat; idx++; ri++;
+      continue;
     }
-    // 畫面上的「當前題號」：完成→總數；結果停留中→該題；否則→下一題（0-based）
-    if (st.done) st.curQ = count;
-    else if (last && now < answerMs(last, now - FEEDBACK_MS) + FEEDBACK_MS) st.curQ = last.q_index;
-    else st.curQ = n;
-  });
-  return by;
+    if (now >= acceptEnd) {
+      if (now < acceptEnd + beat) {
+        return { idx, phase: "feedback", windowStart: t, resolvedAt: acceptEnd, lastRow: null, streak: 0, timeout: true };
+      }
+      streak = 0; // 逾時中斷連擊
+      t = acceptEnd + beat; idx++;
+      continue;
+    }
+    return { idx, phase: "question", windowStart: t, windowEnd: t + spqMs, acceptEnd, streak, lastRow: null };
+  }
+  return { idx: game.count, phase: "done", streak };
 }
 
 /* 連擊倍率：本題之前已連對 n 題 → 倍率 min(1 + 0.1n, 2) */
@@ -97,9 +110,9 @@ async function guardedAdvance(pin, expectStatus, expectQIndex, patch) {
   return Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
 }
 
-/* 全域期限：開跑後所有跑道的理論上限（每題 窗長+寬限+結果停留）＋緩衝 */
+/* 全域期限：開跑後所有跑道的理論上限（每題 計時窗+寬限+結果停留+緩衝）＋緩衝 */
 function runDeadline(game) {
-  return Date.parse(game.q_started_at) + game.count * (game.time_limit * 1000 + graceMs(game) + FEEDBACK_MS) + 15000;
+  return Date.parse(game.q_started_at) + game.count * (game.time_limit * 1000 + graceMs(game) + FEEDBACK_MS + SETTLE_MS) + 15000;
 }
 
 /* ---------- op=create ---------- */
@@ -110,7 +123,7 @@ async function handleCreate(req, res, body) {
   const code = validCode(body.code);
   const name = String(body.name || "").trim().slice(0, 16);
   const count = Math.max(MIN_COUNT, Math.min(MAX_COUNT, Number(body.count) || 10));
-  const spq = Math.max(MIN_SPQ, Math.min(MAX_SPQ, Number(body.spq) || 5));
+  const spq = Math.max(MIN_SPQ, Math.min(MAX_SPQ, Number(body.spq) || 15));
   if (!code) { json(res, 400, { error: "對戰碼必須是 6 位數字。" }); return; }
   if (!name) { json(res, 400, { error: "請輸入名字。" }); return; }
   const qs = (Array.isArray(body.questions) ? body.questions.map(sanitizeQuestion) : []);
@@ -235,12 +248,15 @@ async function handleState(req, res, url) {
 
   const players = await getPlayers(game.id);
   const allAnswers = await getAllAnswers(game.id);
-  const runs = deriveRuns(players, allAnswers, game, now);
+  const rowsBy = {};
+  allAnswers.forEach((a) => { (rowsBy[a.player_id] = rowsBy[a.player_id] || []).push(a); });
+  const runs = {};
+  players.forEach((p) => { runs[p.id] = deriveRun(game, rowsBy[p.id] || [], now); });
 
   /* 結算：全員完成或逾全域期限 → ended（條件式 PATCH，多輪詢競爭安全） */
   let gameEnded = game.status === "ended";
   if (!gameEnded) {
-    const allDone = players.length > 0 && players.every((p) => runs[p.id].done);
+    const allDone = players.length > 0 && players.every((p) => runs[p.id].phase === "done");
     if (allDone || now >= runDeadline(game)) {
       await guardedAdvance(pin, "question", game.q_index || 0, { status: "ended" });
       game.status = "ended";
@@ -255,14 +271,14 @@ async function handleState(req, res, url) {
   const board = players.map((p) => ({
     name: p.name,
     score: p.score || 0,
-    curQ: runs[p.id].curQ,
-    done: runs[p.id].done,
+    curQ: Math.min(runs[p.id].idx, game.count),
+    done: runs[p.id].phase === "done",
     streak: runs[p.id].streak,
     isMe: !!(me && p.id === me.id)
   })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
 
   /* 我跑完成（或場次已結束）→ finished：即時 standings＋逐題回顧 */
-  if (myRun && (myRun.done || gameEnded)) {
+  if (myRun && (myRun.phase === "done" || gameEnded)) {
     const standings = players.map((p) => ({ name: p.name, score: p.score || 0, isMe: !!(me && p.id === me.id) }))
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
     const review = [];
@@ -293,21 +309,20 @@ async function handleState(req, res, url) {
     return;
   }
 
-  /* 結果停留（剛作答）→ feedback：本題結果＋正解 */
-  const last = myRun && myRun.rows.length ? myRun.rows[myRun.rows.length - 1] : null;
-  const lastMs = last ? answerMs(last, now - FEEDBACK_MS) : 0;
-  if (last && now < lastMs + FEEDBACK_MS) {
-    const q = (game.questions || [])[last.q_index];
+  /* 結果停留（作答或逾時）→ feedback：單人式即時回饋＋正解 */
+  if (myRun && myRun.phase === "feedback") {
+    const q = (game.questions || [])[myRun.idx];
     json(res, 200, {
-      status: "feedback", now: nowIso, total: game.count, index: last.q_index, spq: game.time_limit,
+      status: "feedback", now: nowIso, total: game.count, index: myRun.idx, spq: game.time_limit,
       q: q ? q.q : "",
       options: q ? q.options : [],
       correct: q ? q.c : null,
-      feedbackEndsAt: new Date(lastMs + FEEDBACK_MS).toISOString(),
+      timeout: !!myRun.timeout,
+      feedbackEndsAt: new Date(myRun.resolvedAt + FEEDBACK_MS + SETTLE_MS).toISOString(),
       me: {
-        option: last.option,
-        correct: !!last.correct,
-        points: last.points || 0,
+        option: myRun.lastRow ? myRun.lastRow.option : null,
+        correct: myRun.lastRow ? !!myRun.lastRow.correct : false,
+        points: myRun.lastRow ? myRun.lastRow.points || 0 : 0,
         score: me.score || 0,
         streak: myRun.streak
       },
@@ -316,22 +331,21 @@ async function handleState(req, res, url) {
     return;
   }
 
-  /* 作答中 → question：我自己的當前題與時間窗（絕不洩漏正解） */
-  const qi = myRun ? Math.min(myRun.rows.length, game.count - 1) : 0;
+  /* 作答中 → question：我的當前題與誠實時間窗（絕不洩漏正解） */
+  const qi = myRun ? myRun.idx : 0;
   const q = (game.questions || [])[qi];
-  if (!q || myRun && myRun.rows.length >= game.count) {
+  if (!q) {
     json(res, 200, { status: "finished", now: nowIso, total: game.count, gameEnded, me: me ? { name: me.name, score: me.score || 0, streak: myRun ? myRun.streak : 0 } : null, standings: board.map((b) => ({ name: b.name, score: b.score, isMe: b.isMe })), result: null, review: [] });
     return;
   }
-  const startMs = qi === 0
-    ? Date.parse(game.q_started_at)
-    : myRun ? answerMs(myRun.rows[qi - 1], Date.parse(game.q_started_at)) + FEEDBACK_MS
-            : Date.parse(game.q_started_at);
+  const startMs = myRun ? myRun.windowStart : Date.parse(game.q_started_at) + SETTLE_MS;
   json(res, 200, {
     status: "question", now: nowIso, total: game.count, index: qi, spq: game.time_limit,
     q: q.q,
     options: q.options,
+    startedAt: new Date(startMs).toISOString(),
     endsAt: new Date(startMs + game.time_limit * 1000).toISOString(),
+    acceptsUntil: new Date(startMs + game.time_limit * 1000 + graceMs(game)).toISOString(),
     me: me ? { score: me.score || 0, streak: myRun ? myRun.streak : 0 } : null,
     board
   });
@@ -359,9 +373,16 @@ async function handleAnswer(req, res, body) {
   const myAnswers = (await getAllAnswers(game.id))
     .filter((a) => a.player_id === playerId)
     .sort((a, b) => a.q_index - b.q_index);
-  const idx = myAnswers.length; // 獨立跑道：答過幾題就在第 idx+1 題（0-based idx）
-  if (idx >= game.count) { json(res, 400, { error: "你已完成全部題目。" }); return; }
-  if (index < idx) { json(res, 200, { ok: true, already: true }); return; }
+  const run = deriveRun(game, myAnswers, Date.now());
+  const idx = run.idx;
+  if (run.phase === "done") { json(res, 400, { error: "你已完成全部題目。" }); return; }
+  if (index === idx && run.phase === "feedback") { json(res, 200, { ok: true, already: true }); return; }
+  if (index < idx) {
+    const had = myAnswers.some((a) => a.q_index === index);
+    if (had) { json(res, 200, { ok: true, already: true }); return; }
+    json(res, 400, { error: "時間已到。" }); // 逾時已自動跳題
+    return;
+  }
   if (index !== idx) { json(res, 400, { error: "題目已切換。" }); return; }
 
   const q = (game.questions || [])[idx];
@@ -370,23 +391,15 @@ async function handleAnswer(req, res, body) {
     return;
   }
 
-  // 計分：base = 400 + 600 × 剩餘比例（即答 1000、最後一刻 400）；逾窗寬限內 400、再遲 0；
-  //       連擊倍率乘於 base。作答永遠接受（跑道必須逐題前進）。
+  // 計分：base = 400 + 600 × 剩餘比例（即答 1000、最後一刻 400；窗開前 clamp 1）；
+  //       grace 內 clamp 0 → 400 下限；連擊倍率乘於 base。接受窗內的答對必有分。
   const windowMs = game.time_limit * 1000;
-  const startMs = idx === 0
-    ? Date.parse(game.q_started_at)
-    : answerMs(myAnswers[idx - 1], Date.parse(game.q_started_at)) + FEEDBACK_MS;
-  const endsMs = startMs + windowMs;
-  const remaining = endsMs - Date.now();
+  const remaining = run.windowEnd - Date.now();
   const correct = option === q.c;
-  let streak = 0;
-  for (let i = myAnswers.length - 1; i >= 0; i--) {
-    if (myAnswers[i].correct) streak++;
-    else break;
-  }
+  const streak = run.streak; // 本題前已連對數（逾時已在行走中重設）
   let points = 0;
   let finalScore = Number(me.score) || 0;
-  if (correct && remaining >= -graceMs(game)) {
+  if (correct) {
     const ratio = Math.max(0, Math.min(1, remaining / windowMs));
     points = Math.round((400 + 600 * ratio) * streakMultiplier(streak));
   }
