@@ -13,10 +13,11 @@ const path = require("path");
 
 const [, , dbArg, disArg, outArg] = process.argv;
 if (!dbArg || !disArg) {
-  console.error("用法：node scripts/build-bank.js <quiz-database.js> <quiz-distractors.json> [輸出]");
+  console.error("用法：node scripts/build-bank.js <quiz-database.js> <quiz-distractors.json> [輸出] [fixes]");
   process.exit(1);
 }
 const OUT = outArg || path.join(__dirname, "..", "competition", "guoqing.js");
+const FIXES_PATH = path.join(__dirname, "..", "competition", "bank-fixes.json");
 
 /* 與前後端正規化一致 */
 function norm(s) {
@@ -114,19 +115,62 @@ function build(qa, distractors) {
   return { items, multi, noOptions, noMatch, dupes };
 }
 
+/* 4. 套用人工審查修訂（bank-fixes.json）：
+      setAnswer（於選項中定位 → c）、optionFix（選項文字替換）、reword（改題目）、
+      setOptions（整組替換）；每題附 fix 欄位＝修訂原因（管理後台顯示「已修訂」）。 */
+function applyFixes(items, fixes) {
+  const byFold = new Map(items.map((it) => [fold(it.q), it]));
+  let applied = 0;
+  const misses = [];
+  for (const f of fixes) {
+    const it = byFold.get(fold(f.q));
+    if (!it) { misses.push({ q: f.q, error: "題庫中找不到" }); continue; }
+    if (Array.isArray(f.setOptions)) {
+      const opts = f.setOptions.map((o) => String(o).trim()).filter(Boolean);
+      if (opts.length < 2) { misses.push({ q: f.q, error: "setOptions 無效" }); continue; }
+      it.options = opts;
+    }
+    if (f.optionFix && f.optionFix.from != null && f.optionFix.to != null) {
+      const i = it.options.findIndex((o) => norm(o) === norm(f.optionFix.from));
+      if (i < 0) { misses.push({ q: f.q, error: "optionFix 找不到選項「" + f.optionFix.from + "」" }); continue; }
+      it.options[i] = String(f.optionFix.to).trim();
+    }
+    if (f.reword && f.reword.trim()) it.q = f.reword.trim();
+    if (f.setAnswer != null) {
+      const i = it.options.findIndex((o) => norm(o) === norm(f.setAnswer));
+      if (i < 0) { misses.push({ q: f.q, error: "setAnswer「" + f.setAnswer + "」不在選項中" }); continue; }
+      it.c = i;
+    }
+    if (it.c >= it.options.length) { misses.push({ q: f.q, error: "c 越界" }); continue; }
+    it.fix = String(f.reason || "").trim();
+    applied++;
+  }
+  return { applied, misses };
+}
+
 /* ---- main ---- */
 const qa = parseDatabase(fs.readFileSync(dbArg, "utf8"));
 const distractors = parseDistractors(fs.readFileSync(disArg, "utf8"));
 const { items, multi, noOptions, noMatch, dupes } = build(qa, distractors);
 
+let fixResult = null;
+let fixCount = 0;
+if (fs.existsSync(FIXES_PATH)) {
+  const fixes = JSON.parse(fs.readFileSync(FIXES_PATH, "utf8"));
+  fixResult = applyFixes(items, fixes);
+  fixCount = fixResult.applied;
+}
+
 const header =
   "// 全民國情知識大賽題庫 (guoqing.js)\n" +
   "// 由 scripts/build-bank.js 產生——請勿直接手改；改用 Quiz Helper 匯出的題庫檔＋選項庫重跑：\n" +
   "//   node scripts/build-bank.js <quiz-database.js> <quiz-distractors.json>\n" +
+  "//   （bank-fixes.json 的人工審查修訂會自動套用）\n" +
   "// 每題: q = 題目文字, options = 選項陣列, c = 正確答案索引（0 起）；multi = 多選題（練習賽略過）\n" +
-  "// 來源：quiz-database（答案鍵）＋ quiz-distractors（選項）；已去重（同義題合併）\n" +
+  "//       fix = 人工審查修訂說明（該題曾經修改及原因）\n" +
+  "// 來源：quiz-database（答案鍵）＋ quiz-distractors（選項）＋ bank-fixes（審查修訂）；已去重\n" +
   "const GQ_QUESTION_BANK = [\n" +
-  items.map((it) => "  " + JSON.stringify({ q: it.q, options: it.options, c: it.c, ...(it.multi ? { multi: true } : {}) }) + ",").join("\n") +
+  items.map((it) => "  " + JSON.stringify({ q: it.q, options: it.options, c: it.c, ...(it.multi ? { multi: true } : {}), ...(it.fix ? { fix: it.fix } : {}) }) + ",").join("\n") +
   "\n];\n";
 
 fs.writeFileSync(OUT, header, "utf8");
@@ -134,3 +178,7 @@ console.log("✔ 已寫出 " + OUT);
 console.log("  題庫檔題數: " + Object.keys(qa).length + " | 選項庫題數: " + Object.keys(distractors).length);
 console.log("  產出題數: " + items.length + "（多選 " + multi + "）");
 console.log("  略過：無選項 " + noOptions + " ／ 答案無法對應選項 " + noMatch + " ／ 重複 " + dupes);
+if (fixResult) {
+  console.log("  審查修訂：套用 " + fixCount + " 筆");
+  fixResult.misses.forEach((m) => console.log("  ✗ 未套用：「" + m.q.slice(0, 30) + "」— " + m.error));
+}

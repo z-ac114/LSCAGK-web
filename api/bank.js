@@ -42,6 +42,7 @@ function sanitizeRow(item) {
   const row = { q: item.q.trim(), options, c };
   if (item.multi === true) row.multi = true;
   if (item.img) row.img = String(item.img);
+  if (item.fix) row.fix = String(item.fix).slice(0, 500); // 人工審查修訂說明
   return row;
 }
 

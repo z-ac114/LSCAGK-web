@@ -387,7 +387,6 @@
               <button class="tab" role="tab" id="tabBtn-bank" aria-controls="tab-bank" aria-selected="false" data-tab="bank" tabindex="-1">題庫</button>
               <button class="tab" role="tab" id="tabBtn-distract" aria-controls="tab-distract" aria-selected="false" data-tab="distract" tabindex="-1">選項抽查</button>
               <button class="tab" role="tab" id="tabBtn-reports" aria-controls="tab-reports" aria-selected="false" data-tab="reports" tabindex="-1">題目回報</button>
-              <button class="tab" role="tab" id="tabBtn-issues" aria-controls="tab-issues" aria-selected="false" data-tab="issues" tabindex="-1">題庫審查</button>
             </div>
 
             <!-- ======== 資源管理 ======== -->
@@ -562,46 +561,6 @@
               </p>
               <div class="bank-list reveal" id="reportsList" style="--reveal-delay: 60ms;"><div class="empty">載入中…</div></div>
             </section>
-
-            <!-- ======== 題庫審查 ======== -->
-            <section id="tab-issues" role="tabpanel" aria-labelledby="tabBtn-issues" class="hidden">
-              <div class="card reveal" style="margin-bottom: 1.2rem;">
-                <h2>匯入審查報告（quiz-issues.json）</h2>
-                <p class="admin-sub" style="margin: -0.4rem 0 0.8rem;">貼上 AI 審查產出的 JSON（question／database_answer／verdict／flag_confidence／correct_answer／explanation／sources）。已略過的題目重新匯入仍維持略過。</p>
-                <textarea id="issuesImportText" class="bank-textarea" placeholder='[ { "question": "…", "database_answer": "…", "verdict": "confirmed_wrong", "flag_confidence": "high", "correct_answer": "…", "explanation": "…", "sources": ["…"] } ]'></textarea>
-                <div style="display: flex; gap: 0.6rem; margin-top: 0.8rem;">
-                  <button type="button" class="btn primary" id="issuesImportBtn">匯入佇列</button>
-                  <button type="button" class="btn" id="issuesImportClear">清空</button>
-                </div>
-                <p class="form-msg" id="issuesImportMsg" role="status"></p>
-              </div>
-
-              <div class="board-tools reveal">
-                <label class="admin-sub" for="issuesFilter" style="margin: 0;">篩選</label>
-                <select id="issuesFilter" aria-label="篩選審查項目">
-                  <option value="">全部待審</option>
-                  <option value="confirmed_wrong">確認錯誤</option>
-                  <option value="answer_ok">答案無誤</option>
-                  <option value="ambiguous">題意模糊</option>
-                  <option value="outdated">時效過期</option>
-                  <option value="unverifiable">無法查證</option>
-                </select>
-                <select id="issuesConf" aria-label="信心篩選">
-                  <option value="">任何信心</option>
-                  <option value="high">高信心</option>
-                  <option value="medium">中信心</option>
-                  <option value="low">低信心</option>
-                </select>
-                <span class="spacer"></span>
-                <button type="button" class="btn sm" id="issuesReload">重新載入</button>
-                <button type="button" class="btn primary sm" id="issuesBulk">套用全部高信心修正</button>
-              </div>
-              <p class="admin-sub" id="issuesStats" style="margin: 0.7rem 0 0.8rem;"></p>
-              <div class="bank-list reveal" id="issuesList" style="--reveal-delay: 60ms;"><div class="empty">載入中…</div></div>
-              <div style="text-align: center; margin-top: 0.8rem;">
-                <button type="button" class="btn sm hidden" id="issuesMore">顯示更多</button>
-              </div>
-            </section>
           </div>
         </div>
       </main>
@@ -696,7 +655,7 @@
             x.setAttribute("aria-selected", String(sel));
             x.tabIndex = sel ? 0 : -1;
           });
-          ["pdfs", "board", "duels", "bank", "distract", "reports", "issues"].forEach(function (name) {
+          ["pdfs", "board", "duels", "bank", "distract", "reports"].forEach(function (name) {
             $("tab-" + name).classList.toggle("hidden", name !== t.dataset.tab);
           });
           if (t.dataset.tab === "board" && !boardLoaded) { loadBoard(); }
@@ -704,7 +663,6 @@
           if (t.dataset.tab === "bank" && !bankLoaded) { loadBank(); }
           if (t.dataset.tab === "distract" && !distractLoaded) { loadDistract(); }
           if (t.dataset.tab === "reports") { loadReports(); }
-          if (t.dataset.tab === "issues") { loadIssues(); }
         }
         tabs.forEach(function (t, i) {
           t.addEventListener("click", function () { selectTab(t); });
@@ -1317,6 +1275,7 @@
             try {
               var obj = JSON.parse(t.replace(/,\s*$/, ""));
               list.push({ key: "q" + (bankKeySeq++), q: obj.q, origQ: obj.q, options: obj.options, c: obj.c, line: k,
+                fix: obj.fix || null,
                 modified: false, added: false, deleted: false, wasEdited: false, wasDeleted: false, saved: true });
             } catch (e) { /* 跳過無法解析的行 */ }
           }
@@ -1517,9 +1476,12 @@
             var opts = b.options.map(function (o, i) {
               return '<li' + (i === b.c ? ' class="ans"' : "") + ">" + esc(o) + "</li>";
             }).join("");
+            var fixBadge = b.fix ? '<span class="badge live" title="' + esc(b.fix) + '">已修訂</span> ' : "";
+            var fixNote = b.fix ? '<p class="distract-meta"><span class="badge live">修訂說明</span> ' + esc(b.fix) + "</p>" : "";
             html += '<div class="bank-item' + (b.key === bankEditKey ? "" : "") + '" data-key="' + b.key + '">' +
-              '<p class="bq"><span class="bnum">#' + (n + 1) + "</span>" + esc(b.q) + "</p>" +
+              '<p class="bq">' + fixBadge + '<span class="bnum">#' + (n + 1) + "</span>" + esc(b.q) + "</p>" +
               '<ul class="bopts">' + opts + "</ul>" +
+              fixNote +
               (b.key === bankEditKey ? bankEditFormHtml(b) :
                 '<div class="bank-actions">' +
                 '<button type="button" class="btn sm" data-act="edit">編輯</button>' +
@@ -1925,143 +1887,6 @@
           });
         }
         $("reportsReload").addEventListener("click", loadReports);
-
-        /* ===================== 題庫審查（AI 審查佇列） ===================== */
-        var adminToastTimer = null;
-        function showToast(msg) {
-          var t = document.getElementById("adminToast");
-          if (!t) {
-            t = document.createElement("div");
-            t.id = "adminToast";
-            t.setAttribute("role", "status");
-            t.style.cssText = "position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);background:#111827;color:#fff;padding:0.6rem 1rem;border-radius:10px;font-size:0.9rem;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.35);transition:opacity 300ms;";
-            document.body.appendChild(t);
-          }
-          t.textContent = msg;
-          t.style.opacity = "1";
-          if (adminToastTimer) clearTimeout(adminToastTimer);
-          adminToastTimer = setTimeout(function () { t.style.opacity = "0"; }, 2600);
-        }
-        var issuesRows = [];
-        var issuesShown = 50;
-        var ISSUE_VERDICT = {
-          confirmed_wrong: ["確認錯誤", "ended"],
-          answer_ok: ["答案無誤", ""],
-          ambiguous: ["題意模糊", "live"],
-          outdated: ["時效過期", "live"],
-          unverifiable: ["無法查證", ""]
-        };
-        function loadIssues() {
-          $("issuesList").innerHTML = '<div class="empty">載入中…</div>';
-          $("issuesStats").textContent = "";
-          api("issues-list").then(function (d) {
-            issuesRows = d.rows || [];
-            issuesShown = 50;
-            renderIssues();
-          }).catch(function (err) {
-            $("issuesList").innerHTML = '<div class="empty">' + esc(err.message) + "</div>";
-          });
-        }
-        function renderIssues() {
-          var fv = $("issuesFilter").value;
-          var fc = $("issuesConf").value;
-          var rows = issuesRows.filter(function (r) {
-            return (!fv || r.verdict === fv) && (!fc || r.confidence === fc);
-          });
-          $("issuesStats").textContent = "待審 " + rows.length + " / 共 " + issuesRows.length + " 項";
-          if (!rows.length) {
-            $("issuesList").innerHTML = '<div class="empty">沒有待審項目。</div>';
-            $("issuesMore").classList.add("hidden");
-            return;
-          }
-          var slice = rows.slice(0, issuesShown);
-          $("issuesList").innerHTML = slice.map(function (r) {
-            var v = ISSUE_VERDICT[r.verdict] || [r.verdict || "—", ""];
-            var conf = r.confidence === "high" ? "live" : r.confidence === "medium" ? "" : "ended";
-            var confLabel = { high: "高信心", medium: "中信心", low: "低信心" }[r.confidence] || r.confidence || "—";
-            var sources = (r.sources || []).map(function (s) {
-              return '<a href="' + esc(s) + '" target="_blank" rel="noopener" style="word-break: break-all;">' + esc(s) + "</a>";
-            }).join("<br>") || "—";
-            var fixable = r.correctAnswer && r.options;
-            return '<div class="bank-item">' +
-              '<p class="bq">' + esc(r.q) + "</p>" +
-              '<p class="distract-meta"><span class="badge ' + v[1] + '">' + esc(v[0]) + "</span>" +
-                '<span class="badge ' + conf + '">' + esc(confLabel) + "</span>" +
-                '<span class="badge">' + esc(r.flagType || "—") + "</span></p>" +
-              '<p class="distract-meta"><span class="badge">現行答案</span> ' + esc(r.currentAnswer || r.databaseAnswer || "—") +
-                (r.correctAnswer ? ' &nbsp;<span class="badge live">建議改為</span> ' + esc(r.correctAnswer) : "") + "</p>" +
-              (r.explanation ? '<p class="distract-meta">' + esc(r.explanation) + "</p>" : "") +
-              '<p class="distract-meta"><span class="badge">來源</span> ' + sources + "</p>" +
-              '<p class="distract-meta">' +
-                (fixable ? '<button type="button" class="btn primary sm" data-issue-apply="' + esc(r.q) + '">套用修正</button> ' : "") +
-                '<button type="button" class="btn sm" data-issue-dismiss="' + esc(r.q) + '">略過</button>' +
-              "</p>" +
-            "</div>";
-          }).join("");
-          $("issuesMore").classList.toggle("hidden", rows.length <= issuesShown);
-          $("issuesList").querySelectorAll("[data-issue-apply]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-              btn.disabled = true;
-              actIssue("apply", btn.dataset.issueApply, btn);
-            });
-          });
-          $("issuesList").querySelectorAll("[data-issue-dismiss]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-              btn.disabled = true;
-              actIssue("dismiss", btn.dataset.issueDismiss, btn);
-            });
-          });
-        }
-        function actIssue(action, q, btn) {
-          api("issues-act", "POST", { q: q, action: action }).then(function (d) {
-            issuesRows = issuesRows.filter(function (r) { return r.q !== q; });
-            renderIssues();
-            if (action === "apply" && d.applied) showToast("已套用修正（正解選項 " + (d.c + 1) + "）");
-          }).catch(function (err) {
-            if (btn) btn.disabled = false;
-            alert(err.message || "操作失敗");
-          });
-        }
-        $("issuesImportBtn").addEventListener("click", function () {
-          var raw = $("issuesImportText").value.trim();
-          var msg = $("issuesImportMsg");
-          msg.textContent = "";
-          if (!raw) { msg.textContent = "請先貼上審查 JSON。"; return; }
-          var issues;
-          try { issues = JSON.parse(raw); } catch (e) { msg.textContent = "JSON 格式無效。"; return; }
-          var btn = this;
-          btn.disabled = true; btn.textContent = "匯入中…";
-          api("issues-import", "POST", { issues: issues }).then(function (d) {
-            btn.disabled = false; btn.textContent = "匯入佇列";
-            msg.textContent = "已匯入 " + d.imported + " 項。";
-            $("issuesImportText").value = "";
-            loadIssues();
-          }).catch(function (err) {
-            btn.disabled = false; btn.textContent = "匯入佇列";
-            msg.textContent = err.message || "匯入失敗";
-          });
-        });
-        $("issuesImportClear").addEventListener("click", function () { $("issuesImportText").value = ""; $("issuesImportMsg").textContent = ""; });
-        $("issuesReload").addEventListener("click", loadIssues);
-        $("issuesFilter").addEventListener("change", function () { issuesShown = 50; renderIssues(); });
-        $("issuesConf").addEventListener("change", function () { issuesShown = 50; renderIssues(); });
-        $("issuesMore").addEventListener("click", function () { issuesShown += 100; renderIssues(); });
-        $("issuesBulk").addEventListener("click", function () {
-          var n = issuesRows.filter(function (r) { return r.verdict === "confirmed_wrong" && r.correctAnswer && r.confidence === "high"; }).length;
-          if (!n) { showToast2("沒有高信心的確認錯誤可套用。"); return; }
-          if (!window.confirm("套用全部 " + n + " 筆「高信心・確認錯誤」的修正？\n\n修正會寫入題庫覆寫層並全站生效。")) return;
-          var btn = $("issuesBulk");
-          btn.disabled = true; btn.textContent = "套用中…";
-          api("issues-bulk", "POST", { confidence: "high" }).then(function (d) {
-            btn.disabled = false; btn.textContent = "套用全部高信心修正";
-            loadIssues();
-            showToast2("已套用 " + d.applied + " 筆" + (d.failed.length ? "；" + d.failed.length + " 筆失敗（建議答案不在選項中）" : "。"));
-          }).catch(function (err) {
-            btn.disabled = false; btn.textContent = "套用全部高信心修正";
-            alert(err.message || "套用失敗");
-          });
-        });
-        function showToast2(msg) { showToast(msg); }
 
         /* ===================== 啟動 ===================== */
         if (getPass() && getUser()) {
