@@ -17,8 +17,8 @@
 const { readBody, json, serviceHeaders, sb, UUID_RE } = require("../lib/admin-util");
 const { fetchGame, rateLimit, sanitizeQuestion } = require("../lib/game-util");
 
-const FEEDBACK_MS = 600;         // 作答／逾時後的結果停留（單人式節奏；按鍵變色即回饋）
-const SETTLE_MS = 300;           // 結果停留後的渲染緩衝——下一題計時窗自此起才開走（計時誠實）
+const FEEDBACK_MS = 400;         // 作答／逾時後的結果停留（單人式 400ms 節奏；按鍵變色即回饋）
+const FIRST_SETTLE_MS = 1000;    // 首題時間窗的進場緩衝（輪詢渲染延遲補償；其後鏈式不再加）
 const MAX_PLAYERS_DUEL = 4;
 const MIN_PLAYERS_START = 2;
 const MIN_COUNT = 1, MAX_COUNT = 50;
@@ -43,16 +43,16 @@ async function getAllAnswers(gameId) {
 
 /* 依全部作答紀錄，導出「單一玩家」的跑道狀態（單人模式機制）：
    逐題推進；未作答且逾窗（+grace）→ 該題以 0 分結算並自動跳題；
-   每題解算後經 FEEDBACK_MS＋SETTLE_MS 才開下一題的計時窗（客戶端有完整作答時間）。
+   每題解算後經 FEEDBACK_MS 即開下一題的計時窗（客戶端以 prefetch 本地推進，零延遲）。
    回傳 { idx, phase: question|feedback|done, windowStart, windowEnd, acceptEnd,
           resolvedAt, lastRow, streak, timeout } */
 function deriveRun(game, rows, now) {
   const spqMs = game.time_limit * 1000;
   const grace = graceMs(game);
-  const beat = FEEDBACK_MS + SETTLE_MS;
+  const beat = FEEDBACK_MS;
   const sorted = rows.slice().sort((a, b) => a.q_index - b.q_index);
   let idx = 0, ri = 0, streak = 0;
-  let t = Date.parse(game.q_started_at) + SETTLE_MS; // 首題計時窗起點（留渲染緩衝）
+  let t = Date.parse(game.q_started_at) + FIRST_SETTLE_MS; // 首題計時窗起點（留進場緩衝）
   while (idx < game.count) {
     const acceptEnd = t + spqMs + grace;
     const row = sorted[ri] && sorted[ri].q_index === idx ? sorted[ri] : null;
@@ -65,7 +65,7 @@ function deriveRun(game, rows, now) {
         };
       }
       streak = row.correct ? streak + 1 : 0;
-      t = a + beat; idx++; ri++;
+      t = a + FEEDBACK_MS; idx++; ri++; // 無 settle：客戶端以 prefetch 本地推進
       continue;
     }
     if (now >= acceptEnd) {
@@ -73,7 +73,7 @@ function deriveRun(game, rows, now) {
         return { idx, phase: "feedback", windowStart: t, resolvedAt: acceptEnd, lastRow: null, streak: 0, timeout: true };
       }
       streak = 0; // 逾時中斷連擊
-      t = acceptEnd + beat; idx++;
+      t = acceptEnd + FEEDBACK_MS; idx++;
       continue;
     }
     return { idx, phase: "question", windowStart: t, windowEnd: t + spqMs, acceptEnd, streak, lastRow: null };
@@ -110,9 +110,24 @@ async function guardedAdvance(pin, expectStatus, expectQIndex, patch) {
   return Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
 }
 
-/* 全域期限：開跑後所有跑道的理論上限（每題 計時窗+寬限+結果停留+緩衝）＋緩衝 */
+/* 全域期限：開跑後所有跑道的理論上限（首題進場緩衝＋每題 計時窗+寬限+結果停留）＋緩衝 */
 function runDeadline(game) {
-  return Date.parse(game.q_started_at) + game.count * (game.time_limit * 1000 + graceMs(game) + FEEDBACK_MS + SETTLE_MS) + 15000;
+  return Date.parse(game.q_started_at) + FIRST_SETTLE_MS + game.count * (game.time_limit * 1000 + graceMs(game) + FEEDBACK_MS) + 15000;
+}
+
+/* prefetch：下一題預覽（含其時間窗；絕不洩漏正解）——客戶端本地推進、零延遲 */
+function nextPreview(game, idx, startMs) {
+  if (idx >= game.count) return null;
+  const q = (game.questions || [])[idx];
+  if (!q) return null;
+  return {
+    index: idx,
+    q: q.q,
+    options: q.options,
+    startedAt: new Date(startMs).toISOString(),
+    endsAt: new Date(startMs + game.time_limit * 1000).toISOString(),
+    acceptsUntil: new Date(startMs + game.time_limit * 1000 + graceMs(game)).toISOString()
+  };
 }
 
 /* ---------- op=create ---------- */
@@ -318,7 +333,8 @@ async function handleState(req, res, url) {
       options: q ? q.options : [],
       correct: q ? q.c : null,
       timeout: !!myRun.timeout,
-      feedbackEndsAt: new Date(myRun.resolvedAt + FEEDBACK_MS + SETTLE_MS).toISOString(),
+      feedbackEndsAt: new Date(myRun.resolvedAt + FEEDBACK_MS).toISOString(),
+      next: nextPreview(game, myRun.idx + 1, myRun.resolvedAt + FEEDBACK_MS),
       me: {
         option: myRun.lastRow ? myRun.lastRow.option : null,
         correct: myRun.lastRow ? !!myRun.lastRow.correct : false,
@@ -338,7 +354,7 @@ async function handleState(req, res, url) {
     json(res, 200, { status: "finished", now: nowIso, total: game.count, gameEnded, me: me ? { name: me.name, score: me.score || 0, streak: myRun ? myRun.streak : 0 } : null, standings: board.map((b) => ({ name: b.name, score: b.score, isMe: b.isMe })), result: null, review: [] });
     return;
   }
-  const startMs = myRun ? myRun.windowStart : Date.parse(game.q_started_at) + SETTLE_MS;
+  const startMs = myRun ? myRun.windowStart : Date.parse(game.q_started_at) + FIRST_SETTLE_MS;
   json(res, 200, {
     status: "question", now: nowIso, total: game.count, index: qi, spq: game.time_limit,
     q: q.q,
@@ -415,6 +431,8 @@ async function handleAnswer(req, res, body) {
     json(res, 502, { error: "提交失敗：" + t.slice(0, 150) });
     return;
   }
+  let insRow = null;
+  try { insRow = JSON.parse(await ins.text())[0] || null; } catch (e) {}
 
   if (points > 0) {
     // 分數累加：PATCH 失敗重試一次；仍失敗则以 answers 帳本總和為準再試（避免計分永久分歧）
@@ -441,7 +459,8 @@ async function handleAnswer(req, res, body) {
     answer: q.c,
     streak: correct ? streak + 1 : 0,
     score: finalScore,
-    done: idx + 1 >= game.count
+    done: idx + 1 >= game.count,
+    next: nextPreview(game, idx + 1, answerMs(insRow, Date.now()) + FEEDBACK_MS)
   });
 }
 

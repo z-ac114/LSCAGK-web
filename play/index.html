@@ -54,7 +54,11 @@
           linear-gradient(170deg, #201e1c 0%, #1a1917 55%, var(--stage-bg) 100%);
         color: var(--on-dark);
       }
-      @media (min-width: 768px) { .play-wrap { max-width: 600px; } }
+      /* 遊戲舞台在寬螢幕攤開（不再是 1 格窄欄）；加入／等待室維持置中窄欄 */
+      @media (min-width: 900px) {
+        .play-wrap { max-width: 1100px; }
+        .join-box, .wait-box { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
+      }
 
       /* 慢速漂移的品牌光暈（紅右上／梅紫左下），與首頁 hero 同源 */
       .play-glow {
@@ -171,13 +175,13 @@
       .streak-chip {
         display: inline-flex; align-items: center; gap: 4px; padding: 0.22rem 0.65rem;
         border-radius: 9999px; background: rgb(198 154 58 / 16%); border: 1px solid rgb(198 154 58 / 42%);
-      /* ===== 對戰房／終局 kicker ===== */
+        color: var(--gold); font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+        animation: chipin 260ms ease;
+      }
+      /* ===== 對戰房／終局 kicker（勿嵌進其他規則——原生 CSS 巢狀會把它限縮成後代選擇器） ===== */
       .lobby-kicker {
         text-align: center; margin: 1.6rem 0 0.4rem;
         font-size: 0.8rem; font-weight: 700; letter-spacing: 0.22em; color: var(--v-red);
-      }
-        color: var(--gold); font-size: 0.8rem; font-weight: 700; white-space: nowrap;
-        animation: chipin 260ms ease;
       }
       .t-num { color: var(--on-dark); font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; min-width: 1.6em; text-align: right; transition: color 300ms ease; }
       .t-num.low { color: var(--err-dark); }
@@ -312,9 +316,11 @@
 
       /* ===== 多人對戰：版面與迷你排行榜 ===== */
       .duel-grid { display: grid; grid-template-columns: 1fr; gap: 1.1rem; align-items: start; }
-      @media (min-width: 768px) {
-        .duel-grid.lb-on { grid-template-columns: minmax(0, 1fr) 220px; }
+      @media (min-width: 900px) {
+        .duel-grid.lb-on { grid-template-columns: minmax(0, 1fr) 260px; }
       }
+      /* 終局回顧在寬舞台置中 */
+      .fin-wrap { max-width: 640px; margin: 0 auto; width: 100%; box-sizing: border-box; }
       .lb {
         border: 1px solid var(--hair-dark); border-radius: 14px; background: var(--stage-elev);
         padding: 0.7rem 0.8rem; box-sizing: border-box;
@@ -339,8 +345,8 @@
       .lb-q.done { color: var(--ok-dark); font-weight: 700; }
       .lb-combo { color: var(--gold); font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
       .lb-row.me-row { background: rgb(212 37 34 / 8%); border-radius: 8px; }
-      /* 手機：排行榜橫向置頂 */
-      @media (max-width: 767px) {
+      /* 手機／窄欄：排行榜橫向置頂 */
+      @media (max-width: 899px) {
         .duel-grid.lb-on { display: block; }
         .lb { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; align-items: center; padding: 0.55rem 0.7rem; }
         .lb-title { display: none; }
@@ -851,12 +857,13 @@
           });
         }
 
-        /* ---------- 結果停留（答後即時回饋；FEEDBACK_MS 後自動下一題） ---------- */
+        /* ---------- 結果停留（答後即時回饋；以 prefetch 本地推進，零輪詢延遲） ---------- */
         function showFeedback(d, r) {
           renderFeedback({
             total: d.total, index: d.index, q: d.q, options: d.options,
             correct: r.answer,
-            feedbackEndsAt: new Date(nowMs() + FEEDBACK_MS).toISOString(),
+            feedbackEndsAt: (r.next && r.next.startedAt) || new Date(nowMs() + FEEDBACK_MS).toISOString(),
+            next: r.next || null,
             me: { option: chosen, correct: r.correct, points: r.points, score: r.score, streak: r.streak },
             board: lastBoard
           }, true);
@@ -882,7 +889,24 @@
               "</div>" +
               (d.board ? lbHtml(d.board, d.total) : "") +
             "</div>");
-          // 結果停留期間每 200ms 拉一次，直到伺服器推進（避免輪詢量化延遲吃掉作答時間）
+          // 節奏：beat 結束（= next.startedAt）本地推進——prefetch 已在手，不等輪詢
+          var wait = Math.max(60, Date.parse(d.feedbackEndsAt) - nowMs());
+          window.setTimeout(function () {
+            if (!pin || !playerId || lastRenderKey !== key) return;
+            if (d.next) {
+              renderQuestion({
+                total: d.total, index: d.next.index, spq: d.spq,
+                q: d.next.q, options: d.next.options,
+                startedAt: d.next.startedAt, endsAt: d.next.endsAt, acceptsUntil: d.next.acceptsUntil,
+                me: { score: d.me.score, streak: d.me.streak },
+                board: d.board
+              }, true);
+              pollTick(); // 與伺服器對齊（排行榜等）
+            } else {
+              pollTick(); // 跑完成 → 拉 finished
+            }
+          }, wait);
+          // 後備：prefetch 不在時（或本地推進失手）仍以 200ms 輪詢對齊
           var fbPoll = window.setInterval(function () {
             if (!pin || !playerId || lastRenderKey !== key) { window.clearInterval(fbPoll); return; }
             pollTick();
@@ -930,7 +954,7 @@
               '<p class="rmeta">' + meta + "</p></div>";
           }).join("");
           setView(
-            "<div>" +
+            '<div class="fin-wrap">' +
               '<p class="lobby-kicker">終局</p>' +
               '<p class="winner-banner ' + cls + '">' + banner + "</p>" +
               '<p class="wait-sub" id="finSub"></p>' +
