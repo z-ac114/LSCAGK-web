@@ -331,6 +331,28 @@ const CODE = "246810";
   ar = await adminCall("GET", "/api/admin?op=duel-games");
   eq((ar.out.rows || []).length, 1, "刪除後僅剩一場");
 
+  console.log("— 8 人對戰上限（第 9 人拒絕）—");
+  const CODE8 = "888888";
+  r = await post("create", { code: CODE8, name: "玩家1", count: 3, spq: 5, questions: QUESTIONS });
+  eq(r.statusCode, 200, "8人房建立 200");
+  const pIds = [r.out.playerId];
+  for (let i = 2; i <= 8; i++) {
+    r = await post("join", { code: CODE8, name: "玩家" + i });
+    eq(r.statusCode, 200, `玩家${i} 加入 200`);
+    pIds.push(r.out.playerId);
+  }
+  r = await post("join", { code: CODE8, name: "玩家9" });
+  eq(r.statusCode, 400, "第 9 人加入 → 400 已滿");
+  r = await state(CODE8, pIds[0]);
+  eq(r.out.maxPlayers, 8, "maxPlayers = 8");
+  eq(r.out.players.length, 8, "共 8 名玩家");
+  for (let i = 0; i < 7; i++) {
+    r = await post("ready", { pin: CODE8, player: pIds[i] });
+    eq(r.out.started, false, `第 ${i + 1} 人就緒 → 仍等其餘`);
+  }
+  r = await post("ready", { pin: CODE8, player: pIds[7] });
+  eq(r.out.started, true, "8 人全員就緒 → 自動開跑");
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("測試異常：", e); process.exit(1); });

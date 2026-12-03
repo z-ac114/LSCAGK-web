@@ -1,6 +1,6 @@
 // /api/duel — 多人對戰（無主持台；單一函數，依 op 分派）
 //   POST ?op=create  {code, name, count, spq, questions[]} — 以 6 位數對戰碼建立對戰房（建立者即玩家）
-//   POST ?op=join    {code, name}                — 以同一對戰碼加入（最多 4 人）
+//   POST ?op=join    {code, name}                — 以同一對戰碼加入（最多 8 人）
 //   POST ?op=start   {pin, player}               — 2 人到齊後任一人開跑
 //   GET  ?op=state&pin=&player=                  — 輪詢；回傳「我的視角」階段（見下）
 //   POST ?op=answer  {pin, player, index, option}
@@ -19,7 +19,7 @@ const { fetchGame, rateLimit, sanitizeQuestion } = require("../lib/game-util");
 
 const FEEDBACK_MS = 2000;        // 作答／逾時後的結果停留——固定 2 秒顯示對／錯
 const FIRST_SETTLE_MS = 1000;    // 首題時間窗的進場緩衝（輪詢渲染延遲補償；其後鏈式不再加）
-const MAX_PLAYERS_DUEL = 4;
+const MAX_PLAYERS_DUEL = 8;
 const MIN_PLAYERS_START = 2;
 const MIN_COUNT = 1, MAX_COUNT = 50;
 const MIN_SPQ = 3, MAX_SPQ = 30; // 秒／題（作答時間；預設 5）
@@ -32,20 +32,20 @@ function validCode(code) {
 
 /* ---------- 共用 ---------- */
 async function getPlayers(gameId) {
-  const r = await sb("/rest/v1/players?select=id,name,score&game_id=eq." + gameId + "&order=id.asc&limit=8", { headers: serviceHeaders() });
+  const r = await sb("/rest/v1/players?select=id,name,score&game_id=eq." + gameId + "&order=id.asc&limit=16", { headers: serviceHeaders() });
   return r.ok ? JSON.parse(await r.text()) : [];
 }
 
 async function getAllAnswers(gameId) {
   // q_index >= 0：排除就緒標記列（q_index = -1）
-  const r = await sb("/rest/v1/answers?select=player_id,q_index,option,correct,points,created_at&game_id=eq." + gameId + "&q_index=gte.0&order=q_index.asc&limit=400", { headers: serviceHeaders() });
+  const r = await sb("/rest/v1/answers?select=player_id,q_index,option,correct,points,created_at&game_id=eq." + gameId + "&q_index=gte.0&order=q_index.asc&limit=1000", { headers: serviceHeaders() });
   const rows = r.ok ? JSON.parse(await r.text()) : [];
   return Array.isArray(rows) ? rows.filter((a) => a && a.q_index >= 0) : []; // 防禦：就緒標記不入跑道
 }
 
 /* 就緒標記（大廳）：每人一列 q_index = -1；全員就緒即自動開跑 */
 async function getReadyIds(gameId) {
-  const r = await sb("/rest/v1/answers?select=player_id&q_index=eq.-1&game_id=eq." + gameId + "&limit=8", { headers: serviceHeaders() });
+  const r = await sb("/rest/v1/answers?select=player_id&q_index=eq.-1&game_id=eq." + gameId + "&limit=16", { headers: serviceHeaders() });
   const rows = r.ok ? JSON.parse(await r.text()) : [];
   return new Set(rows.map((x) => x.player_id));
 }
@@ -189,7 +189,7 @@ async function handleCreate(req, res, body) {
 /* ---------- op=join ---------- */
 async function handleJoin(req, res, body) {
   if (!process.env.SUPABASE_SERVICE_KEY) { json(res, 500, { error: "伺服器未設定 SUPABASE_SERVICE_KEY。" }); return; }
-  if (!rateLimit(req, 30, 60000, "duel:join")) { json(res, 429, { error: "請稍後再試。" }); return; }
+  if (!rateLimit(req, 60, 60000, "duel:join")) { json(res, 429, { error: "請稍後再試。" }); return; }
 
   const code = validCode(body.code);
   const name = String(body.name || "").trim().slice(0, 16);
@@ -201,7 +201,7 @@ async function handleJoin(req, res, body) {
   if (game.status !== "lobby") { json(res, 400, { error: "對戰已開始或已結束，未能加入。" }); return; }
 
   const players = await getPlayers(game.id);
-  if (players.length >= MAX_PLAYERS_DUEL) { json(res, 400, { error: "對戰已滿（4 人）。" }); return; }
+  if (players.length >= MAX_PLAYERS_DUEL) { json(res, 400, { error: "對戰已滿（" + MAX_PLAYERS_DUEL + " 人）。" }); return; }
   if (players.some((p) => String(p.name).toLowerCase() === name.toLowerCase())) {
     json(res, 400, { error: "此名字已被對方使用，請換一個。" });
     return;
@@ -222,7 +222,7 @@ async function handleJoin(req, res, body) {
 /* ---------- op=ready（大廳就緒；全員就緒自動開跑） ---------- */
 async function handleReady(req, res, body) {
   if (!process.env.SUPABASE_SERVICE_KEY) { json(res, 500, { error: "伺服器未設定 SUPABASE_SERVICE_KEY。" }); return; }
-  if (!rateLimit(req, 30, 60000, "duel:ready")) { json(res, 429, { error: "請稍後再試。" }); return; }
+  if (!rateLimit(req, 60, 60000, "duel:ready")) { json(res, 429, { error: "請稍後再試。" }); return; }
 
   const pin = String(body.pin || "").replace(/\D/g, "").slice(0, 6);
   const playerId = String(body.player || "");
@@ -265,7 +265,7 @@ async function handleReady(req, res, body) {
 /* ---------- op=state ---------- */
 async function handleState(req, res, url) {
   if (!process.env.SUPABASE_SERVICE_KEY) { json(res, 500, { error: "伺服器未設定 SUPABASE_SERVICE_KEY。" }); return; }
-  if (!rateLimit(req, 600, 60000, "duel:state")) { json(res, 429, { error: "請稍後再試。" }); return; }
+  if (!rateLimit(req, 1200, 60000, "duel:state")) { json(res, 429, { error: "請稍後再試。" }); return; }
 
   const pin = String(url.searchParams.get("pin") || "").replace(/\D/g, "").slice(0, 6);
   const player = String(url.searchParams.get("player") || "");
@@ -397,7 +397,7 @@ async function handleState(req, res, url) {
 /* ---------- op=answer ---------- */
 async function handleAnswer(req, res, body) {
   if (!process.env.SUPABASE_SERVICE_KEY) { json(res, 500, { error: "伺服器未設定 SUPABASE_SERVICE_KEY。" }); return; }
-  if (!rateLimit(req, 600, 60000, "duel:answer")) { json(res, 429, { error: "請稍後再試。" }); return; }
+  if (!rateLimit(req, 1000, 60000, "duel:answer")) { json(res, 429, { error: "請稍後再試。" }); return; }
 
   const pin = String(body.pin || "").replace(/\D/g, "").slice(0, 6);
   const playerId = String(body.player || "");

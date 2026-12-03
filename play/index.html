@@ -947,7 +947,7 @@
             '<div class="join-box">' +
               '<div class="join-mark"><img src="/assets/agk-icon.png" alt="" width="56" height="56" /></div>' +
               '<h1 class="join-title">問答競技場</h1>' +
-              '<p class="join-sub">AI 實戰演練或 2–4 人實時對戰 · 各自作答互不等待</p>' +
+              '<p class="join-sub">AI 實戰演練或 2–8 人實時對戰 · 各自作答互不等待</p>' +
               (msg ? '<p class="join-error" role="alert">' + esc(msg) + "</p>" : "") +
               '<div class="seg" role="tablist">' +
                 '<button type="button" class="seg-btn' + (activeTab === "ai" ? " active" : "") + '" id="segAi" aria-selected="' + (activeTab === "ai") + '">AI 對戰</button>' +
@@ -1440,16 +1440,18 @@
           lastRenderKey = waitKey;
 
           var slots = "";
-          (d.players || []).forEach(function (p, idx) {
+          var list = d.players || [];
+          var maxP = d.maxPlayers || 8;
+          list.forEach(function (p, idx) {
             slots += '<div class="wait-player' + (p.ready ? " ready" : "") + '" style="animation-delay:' + idx * 55 + 'ms">' +
               '<span class="wp-ava" aria-hidden="true">' + esc(String(p.name).trim().charAt(0) || "?") + "</span>" +
               '<span class="wp-name">' + esc(p.name) + (p.isMe ? "（你）" : "") + "</span>" +
               '<span class="wp-ok' + (p.ready ? "" : " pending") + '">' + (p.ready ? "✓ 已就緒" : "準備中") + "</span></div>";
           });
-          for (var i = (d.players || []).length; i < (d.maxPlayers || 4); i++) {
+          if (list.length < maxP) {
             slots += '<div class="wait-player wp-slot">' +
               '<span class="wait-dot" aria-hidden="true"></span><span class="wait-dot" aria-hidden="true"></span>' +
-              '<span class="wait-dot" aria-hidden="true"></span>等待對手加入</div>';
+              '<span class="wait-dot" aria-hidden="true"></span>等待對手加入（尚餘 ' + (maxP - list.length) + " 位）</div>";
           }
 
           setView(
@@ -1460,7 +1462,7 @@
               '<div class="wait-chips">' +
                 '<span class="wait-chip">' + d.total + ' 題</span>' +
                 '<span class="wait-chip">每題 ' + d.spq + ' 秒</span>' +
-                '<span class="wait-chip">' + (d.players || []).length + ' / ' + (d.maxPlayers || 4) + ' 人</span>' +
+                '<span class="wait-chip">' + list.length + ' / ' + maxP + ' 人</span>' +
               "</div>" +
               '<p class="wait-sub">把 6 位對戰碼告訴對手，全員就緒即自動開跑</p>' +
               '<div class="wait-players">' + slots + "</div>" +
