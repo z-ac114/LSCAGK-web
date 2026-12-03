@@ -15,48 +15,47 @@
     <meta name="robots" content="noindex" />
     <style>
       /* =====================================================================
-         問答競技場 · 舞台設計 v3（Multiplayer Revamp + AI Battle Mode）
-         · 一體式暗場劇院：#181715 / #252320 / 校徽紅 #d42522 / 學校金 #c69a3a
-         · 支援：AI 對戰（新秀／校隊／大師 · 1v1–1v3）、建立多人房間、加入房間
+         問答競技場 · 舞台設計（全站預設深色墨黑配色 · 校徽紅為主重音）
+         · 畫布 #181715 · 浮面 #252320 · 柔面 #1f1e1b · 校徽紅 #d42522 / #e0524a
+         · 支援：AI 對戰（新秀／校隊／大師 · 1v1–1v3）、建立對戰、加入對戰
          · 動效只用 transform / opacity，完整尊重 prefers-reduced-motion
          ===================================================================== */
       :root {
         --stage-bg: #181715;
-        --stage-elev: #24221f;
+        --stage-soft: #1f1e1b;
+        --stage-elev: #252320;
         --stage-elev-2: #2d2a26;
-        --stage-elev-3: #36322d;
-        --on-dark: #faf9f5;
-        --on-dark-mute: rgb(250 249 245 / 66%);
-        --on-dark-faint: rgb(250 249 245 / 46%);
-        --hair-dark: rgb(255 255 255 / 13%);
-        --hair-dark-soft: rgb(255 255 255 / 8%);
+        --on-dark: rgb(250 249 245 / 94%);
+        --on-dark-mute: rgb(250 249 245 / 62%);
+        --on-dark-faint: rgb(250 249 245 / 45%);
+        --hair-dark: rgb(250 249 245 / 12%);
+        --hair-dark-soft: rgb(250 249 245 / 7%);
         --v-red: #d42522;
+        --v-red-soft: #e0524a;
         --v-red-deep: #ae0906;
-        --gold: #c69a3a;
-        --gold-deep: #8a6a18;
-        --plum: #7d4273;
+        --plum: #6b3a63;
         --ok-dark: #7bd39a;
         --err-dark: #f28779;
       }
 
-      /* ===== 舞台容器與頂欄 ===== */
+      /* ===== 舞台容器（置中）與頂欄 ===== */
+      body { background: var(--stage-bg); }
       .play-wrap {
         position: relative;
+        width: 100%;
         min-height: 100vh; min-height: 100dvh;
         display: flex; flex-direction: column;
-        max-width: 620px; margin: 0 auto;
-        padding: 0.9rem 1.05rem calc(1.25rem + env(safe-area-inset-bottom));
+        max-width: 560px; margin: 0 auto;
+        padding: 1rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom));
         box-sizing: border-box;
         overflow: hidden; overflow: clip;
         background:
-          radial-gradient(125% 58% at 50% 0%, rgb(212 37 34 / 9%), transparent 56%),
-          radial-gradient(85% 45% at 15% 100%, rgb(107 58 99 / 10%), transparent 60%),
-          linear-gradient(172deg, #211f1c 0%, #1a1917 55%, var(--stage-bg) 100%);
+          radial-gradient(125% 58% at 50% 0%, rgb(212 37 34 / 8%), transparent 56%),
+          linear-gradient(172deg, #201e1c 0%, #1a1917 55%, var(--stage-bg) 100%);
         color: var(--on-dark);
       }
       @media (min-width: 900px) {
-        .play-wrap { max-width: 1120px; padding: 1.25rem 1.6rem 1.8rem; }
-        .join-box, .wait-box { width: 100%; max-width: 580px; margin-left: auto; margin-right: auto; }
+        .play-wrap { max-width: 1100px; padding: 1.2rem 1.5rem 1.5rem; }
       }
 
       .play-glow {
@@ -64,13 +63,13 @@
         pointer-events: none; z-index: 0;
       }
       .play-glow-a {
-        width: 440px; height: 440px; top: -180px; right: -130px;
-        background: radial-gradient(circle at center, rgb(212 37 34 / 12%), transparent 70%);
+        width: 420px; height: 420px; top: -170px; right: -130px;
+        background: radial-gradient(circle at center, rgb(212 37 34 / 11%), transparent 70%);
         animation: pg-a 28s ease-in-out infinite alternate;
       }
       .play-glow-b {
-        width: 520px; height: 520px; bottom: -240px; left: -180px;
-        background: radial-gradient(circle at center, rgb(107 58 99 / 14%), transparent 70%);
+        width: 500px; height: 500px; bottom: -230px; left: -170px;
+        background: radial-gradient(circle at center, rgb(107 58 99 / 13%), transparent 70%);
         animation: pg-b 36s ease-in-out infinite alternate;
       }
       @keyframes pg-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-56px, 44px, 0) scale(1.1); } }
@@ -78,259 +77,155 @@
 
       .arena-topbar {
         position: relative; z-index: 2;
-        display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-        padding: 0.25rem 0 0.9rem;
+        display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap;
+        padding: 0.45rem 0 0.9rem;
       }
       .play-brand {
-        display: inline-flex; align-items: center; gap: 9px;
-        color: var(--on-dark-mute); font-size: 0.78rem; letter-spacing: 0.12em;
+        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+        color: var(--on-dark-mute); font-size: 0.78rem; letter-spacing: 0.14em;
         text-decoration: none;
       }
-      .play-brand::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: var(--v-red); }
-      .play-brand strong { font-family: "Noto Serif TC", serif; color: var(--on-dark); letter-spacing: 0.08em; font-weight: 600; font-size: 0.92rem; }
+      .play-brand::before { content: ""; width: 20px; height: 2px; border-radius: 2px; background: var(--v-red); }
+      .play-brand strong { font-family: "Noto Serif TC", serif; color: var(--on-dark); letter-spacing: 0.1em; font-weight: 500; }
       .play-brand:hover { color: var(--on-dark); }
       .mode-pill {
         display: inline-flex; align-items: center; gap: 6px;
-        padding: 0.26rem 0.68rem; border-radius: 9999px;
-        background: var(--stage-elev); border: 1px solid var(--hair-dark);
-        color: var(--on-dark-mute); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em;
+        padding: 0.22rem 0.65rem; border-radius: 9999px;
+        background: rgb(212 37 34 / 14%); border: 1px solid rgb(212 37 34 / 42%);
+        color: #ff9c99; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
       }
-      .mode-pill.ai { border-color: rgb(198 154 58 / 45%); color: var(--gold); background: rgb(198 154 58 / 10%); }
-      .mode-pill.live { border-color: rgb(212 37 34 / 45%); color: #ff9c99; background: rgb(212 37 34 / 12%); }
 
-      .screen { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; }
+      .screen { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; width: 100%; }
       .conn { position: relative; z-index: 1; text-align: center; color: var(--on-dark-mute); font-size: 0.78rem; padding: 0.45rem 0 0; min-height: 1.2em; }
 
-      /* ===== 共用控制項 ===== */
+      /* ===== 共用按鈕 ===== */
       .hidden { display: none !important; }
       .btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-        min-height: 2.95rem; padding: 0 1.25rem; border-radius: 13px; border: 1px solid var(--hair-dark);
-        background: var(--stage-elev-2); color: var(--on-dark); font: inherit; font-size: 0.96rem; font-weight: 700;
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        min-height: 3rem; padding: 0 1.3rem; border-radius: 14px; border: 1px solid var(--hair-dark);
+        background: var(--stage-elev); color: var(--on-dark); font: inherit; font-size: 1rem; font-weight: 700;
         cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; text-decoration: none;
         transition: opacity 150ms ease, background 150ms ease, border-color 150ms ease, transform 120ms ease;
       }
-      .btn:hover:not(:disabled) { background: var(--stage-elev-3); border-color: rgb(255 255 255 / 24%); }
+      .btn:hover:not(:disabled) { background: var(--stage-elev-2); border-color: rgb(250 249 245 / 22%); }
       .btn:focus-visible { outline: 2px solid rgb(250 249 245 / 85%); outline-offset: 2px; }
       .btn:active:not(:disabled) { transform: scale(0.98); }
       .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-      .btn.primary {
-        background: linear-gradient(180deg, #df2d2a 0%, var(--v-red) 100%);
-        border-color: rgb(255 255 255 / 14%); color: #fff;
-        box-shadow: 0 8px 24px rgb(212 37 34 / 30%), inset 0 1px 0 rgb(255 255 255 / 22%);
-      }
-      .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, var(--v-red) 0%, var(--v-red-deep) 100%); }
-      .btn.gold {
-        background: linear-gradient(180deg, #d3a645 0%, #b58829 100%);
-        border-color: rgb(255 255 255 / 18%); color: #191714;
-        box-shadow: 0 8px 24px rgb(198 154 58 / 26%), inset 0 1px 0 rgb(255 255 255 / 32%);
-      }
-      .btn.gold:hover:not(:disabled) { filter: brightness(1.06); }
+      .btn.primary { background: var(--v-red); border-color: var(--v-red); color: #fff; box-shadow: 0 5px 18px rgb(212 37 34 / 32%); }
+      .btn.primary:hover:not(:disabled) { background: var(--v-red-deep); border-color: var(--v-red-deep); }
       .btn.sm { min-height: 2.2rem; padding: 0 0.85rem; font-size: 0.82rem; border-radius: 10px; }
       .btn-block { width: 100%; }
       .btn-glow { position: relative; }
       .btn-glow::after {
         content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
-        border: 2px solid var(--v-red); opacity: 0; animation: ring 2.2s ease-out infinite;
+        border: 2px solid var(--v-red); opacity: 0; animation: ring 2.1s ease-out infinite;
       }
-      .btn.gold.btn-glow::after { border-color: var(--gold); }
-      @keyframes ring { 0% { transform: scale(1); opacity: 0.45; } 75%, 100% { transform: scale(1.08); opacity: 0; } }
+      @keyframes ring { 0% { transform: scale(1); opacity: 0.5; } 75%, 100% { transform: scale(1.12); opacity: 0; } }
 
       .leave {
-        background: none; border: none; color: var(--on-dark-faint);
-        text-decoration: underline; text-underline-offset: 3px;
-        font: inherit; font-size: 0.84rem; cursor: pointer;
-        padding: 0.35rem 0.5rem; touch-action: manipulation;
+        background: none; border: none; color: var(--on-dark-faint); text-decoration: underline;
+        text-underline-offset: 3px; font: inherit; font-size: 0.85rem; cursor: pointer;
+        padding: 0.45rem; touch-action: manipulation;
       }
       .leave:hover { color: var(--on-dark); }
       .leave:focus-visible { outline: 2px solid rgb(250 249 245 / 85%); outline-offset: 2px; border-radius: 6px; }
 
-      /* ===== 加入 / 建立 / AI 主頁 ===== */
-      .join-box { margin: auto 0; display: flex; flex-direction: column; gap: 0.95rem; padding: 0.3rem 0 0.8rem; }
-      .join-hero { text-align: center; }
-      .join-mark { display: inline-flex; justify-content: center; margin-bottom: 0.55rem; }
+      /* ===== 加入／建立／AI 主畫面（沿用簡潔表單設計，水平與垂直置中） ===== */
+      .join-box {
+        width: 100%; max-width: 560px; margin: auto;
+        display: flex; flex-direction: column; gap: 1rem;
+      }
+      .join-box > * { animation: rise 460ms cubic-bezier(0.22, 0.9, 0.36, 1) backwards; }
+      .join-box > :nth-child(2) { animation-delay: 50ms; }
+      .join-box > :nth-child(3) { animation-delay: 100ms; }
+      .join-box > :nth-child(4) { animation-delay: 150ms; }
+      .join-box > :nth-child(5) { animation-delay: 200ms; }
+      .join-box > :nth-child(n + 6) { animation-delay: 250ms; }
+      .join-mark { display: flex; justify-content: center; margin-bottom: 0.25rem; }
       .join-mark img {
-        width: 56px; height: 56px; border-radius: 15px;
-        box-shadow: 0 10px 26px rgb(0 0 0 / 45%), 0 0 0 1px rgb(255 255 255 / 10%);
+        width: 60px; height: 60px; border-radius: 16px;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 40%), 0 0 0 1px rgb(255 255 255 / 8%);
       }
       .join-title {
-        font-family: "Noto Serif TC", serif; font-size: clamp(1.85rem, 5vw, 2.3rem); font-weight: 600;
-        letter-spacing: -0.015em; color: var(--on-dark); margin: 0;
+        font-family: "Noto Serif TC", serif; font-size: 2.25rem; font-weight: 500;
+        letter-spacing: -0.015em; color: var(--on-dark); text-align: center; margin: 0;
       }
-      .join-sub { color: var(--on-dark-mute); font-size: 0.9rem; margin: 0.35rem 0 0; }
-      .join-error {
-        margin: 0; padding: 0.65rem 0.95rem; border-radius: 12px; text-align: center; font-size: 0.88rem;
-        background: rgb(242 135 121 / 12%); border: 1px solid rgb(242 135 121 / 35%); color: var(--err-dark);
-      }
+      .join-sub { text-align: center; color: var(--on-dark-mute); font-size: 0.92rem; margin: -0.45rem 0 0.4rem; }
 
-      /* 舞台卡片 */
-      .arena-panel {
-        background: linear-gradient(180deg, rgb(41 38 34 / 92%), rgb(32 30 27 / 96%));
-        border: 1px solid var(--hair-dark);
-        border-radius: 20px;
-        padding: 1.05rem;
-        box-shadow: 0 18px 46px rgb(0 0 0 / 34%), inset 0 1px 0 rgb(255 255 255 / 6%);
-        display: flex; flex-direction: column; gap: 0.95rem;
-      }
-      @media (min-width: 640px) { .arena-panel { padding: 1.25rem; } }
-
-      /* 玩家名牌列 */
-      .profile-bar {
-        display: flex; align-items: center; gap: 0.7rem;
-        padding: 0.5rem 0.65rem;
-        background: var(--stage-bg);
-        border: 1px solid var(--hair-dark-soft);
-        border-radius: 14px;
-      }
-      .ava-badge {
-        width: 2.25rem; height: 2.25rem; border-radius: 50%; flex-shrink: 0;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: rgb(212 37 34 / 18%); color: var(--on-dark); font-weight: 700; font-size: 0.95rem;
-        box-shadow: inset 0 0 0 1px rgb(212 37 34 / 45%);
-      }
-      .ava-badge.ai {
-        background: rgb(198 154 58 / 18%); color: var(--gold);
-        box-shadow: inset 0 0 0 1px rgb(198 154 58 / 45%);
-      }
-      .profile-input {
-        flex: 1; min-width: 0; border: 0; background: transparent;
-        color: var(--on-dark); font: inherit; font-size: 1rem; font-weight: 600;
-        padding: 0.3rem 0.2rem;
-      }
-      .profile-input::placeholder { color: var(--on-dark-faint); font-weight: 400; }
-      .profile-input:focus { outline: none; }
-      .profile-bar:focus-within { border-color: var(--v-red); box-shadow: 0 0 0 1px rgb(212 37 34 / 45%); }
-      .profile-tag {
-        font-size: 0.72rem; color: var(--on-dark-faint); letter-spacing: 0.08em; padding-right: 0.3rem; white-space: nowrap;
-      }
-
-      /* 3 分頁切換（AI 對戰 / 建立對戰 / 加入對戰） */
       .seg {
-        display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 5px;
-        background: var(--stage-bg); border: 1px solid var(--hair-dark-soft); border-radius: 14px;
+        display: flex; gap: 4px; padding: 4px;
+        background: var(--stage-elev); border: 1px solid var(--hair-dark-soft); border-radius: 12px;
       }
       .seg-btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-        padding: 0.62rem 0.5rem; border: 0; border-radius: 10px; background: none;
-        color: var(--on-dark-mute); font: inherit; font-size: 0.88rem; font-weight: 700;
+        flex: 1; padding: 0.6rem 0.65rem; border: 0; border-radius: 9px; background: none;
+        color: var(--on-dark-mute); font: inherit; font-size: 0.92rem; font-weight: 700;
         cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-        transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+        transition: background 150ms ease, color 150ms ease;
       }
       .seg-btn:hover { color: var(--on-dark); }
-      .seg-btn.active {
-        background: rgb(212 37 34 / 20%); color: var(--on-dark);
-        box-shadow: inset 0 0 0 1px rgb(212 37 34 / 48%);
-      }
-      .seg-btn.ai-tab.active {
-        background: rgb(198 154 58 / 18%); color: #f6e3b4;
-        box-shadow: inset 0 0 0 1px rgb(198 154 58 / 48%);
-      }
+      .seg-btn.active { background: rgb(212 37 34 / 18%); color: var(--on-dark); box-shadow: inset 0 0 0 1px rgb(212 37 34 / 45%); }
       .seg-btn:focus-visible { outline: 2px solid var(--v-red); outline-offset: 2px; }
 
-      .join-form { display: flex; flex-direction: column; gap: 0.85rem; }
-      .field-label { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em; color: var(--on-dark-mute); margin-bottom: 0.35rem; display: block; }
+      .join-form { display: flex; flex-direction: column; gap: 0.8rem; }
+      .join-form.hidden { display: none !important; }
+      .form-err { min-height: 1.2em; margin: 0; font-size: 0.88rem; color: var(--err-dark); text-align: center; }
+      .join-error {
+        margin: 0; padding: 0.6rem 0.9rem; border-radius: 10px; text-align: center; font-size: 0.9rem;
+        background: rgb(242 135 121 / 12%); border: 1px solid rgb(242 135 121 / 35%); color: var(--err-dark);
+      }
+      .join-foot { text-align: center; margin: 0.2rem 0 0; }
+      .name-input {
+        width: 100%; box-sizing: border-box; padding: 0.85rem 1.05rem;
+        border: 1.5px solid var(--hair-dark); border-radius: 14px;
+        background: var(--stage-elev); color: var(--on-dark); font: inherit; font-size: 1.05rem;
+      }
+      .name-input::placeholder { color: var(--on-dark-faint); }
+      .name-input:focus { outline: 2px solid var(--v-red); outline-offset: 1px; border-color: transparent; }
 
-      /* AI 難度卡片 */
-      .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; }
-      .diff-card {
-        display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem;
-        padding: 0.72rem 0.75rem; border-radius: 13px; text-align: left;
-        background: var(--stage-bg); border: 1.5px solid var(--hair-dark-soft);
-        color: var(--on-dark); font: inherit; cursor: pointer;
-        transition: border-color 140ms ease, background 140ms ease, transform 120ms ease;
-      }
-      .diff-card:hover { border-color: rgb(255 255 255 / 24%); }
-      .diff-card.active {
-        background: rgb(198 154 58 / 12%);
-        border-color: var(--gold);
-        box-shadow: inset 0 0 0 1px rgb(198 154 58 / 25%);
-      }
-      .diff-card strong { font-size: 0.94rem; color: var(--on-dark); display: flex; align-items: center; gap: 5px; }
-      .diff-card.active strong { color: #f6e3b4; }
-      .diff-card span { font-size: 0.72rem; color: var(--on-dark-mute); line-height: 1.4; }
-      @media (max-width: 460px) {
-        .diff-grid { grid-template-columns: 1fr; }
-        .diff-card { flex-direction: row; align-items: center; justify-content: space-between; }
-      }
-
-      /* 預設藥丸選擇 + 數字輸入 */
-      .pill-group { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-      .pill-btn {
-        flex: 1; min-width: 3.4rem; padding: 0.48rem 0.6rem;
-        border-radius: 10px; border: 1px solid var(--hair-dark-soft);
-        background: var(--stage-bg); color: var(--on-dark-mute);
-        font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer;
-        transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
-      }
-      .pill-btn:hover { color: var(--on-dark); border-color: var(--hair-dark); }
-      .pill-btn.active {
-        background: var(--stage-elev-3); color: var(--on-dark);
-        border-color: rgb(255 255 255 / 28%);
-      }
-
-      .ai-rivals-preview {
-        display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem;
-        padding: 0.55rem 0.7rem; border-radius: 12px;
-        background: rgb(255 255 255 / 3%); border: 1px solid var(--hair-dark-soft);
-        font-size: 0.78rem; color: var(--on-dark-mute);
-      }
-      .rival-chip {
-        display: inline-flex; align-items: center; gap: 5px;
-        padding: 0.22rem 0.55rem; border-radius: 9999px;
-        background: var(--stage-elev-2); border: 1px solid var(--hair-dark-soft);
-        color: var(--on-dark); font-size: 0.76rem; font-weight: 600;
-      }
-      .rival-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
-
-      .settings-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
-      .setting-box {
-        display: flex; flex-direction: column; gap: 0.35rem;
-        padding: 0.6rem 0.7rem; border-radius: 13px;
-        background: var(--stage-bg); border: 1px solid var(--hair-dark-soft);
-      }
-      .setting-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.76rem; color: var(--on-dark-mute); font-weight: 700; }
-      .setting-num {
-        width: 3.4rem; padding: 0.2rem 0.35rem; border-radius: 8px;
-        border: 1px solid var(--hair-dark); background: var(--stage-elev);
-        color: var(--on-dark); font: inherit; font-size: 0.92rem; font-weight: 700;
-        text-align: center; font-variant-numeric: tabular-nums;
-      }
-      .setting-num:focus { outline: 2px solid var(--v-red); border-color: transparent; }
-
-      /* 對戰碼票券 + 加入碼輸入 */
       .code-ticket {
-        display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.7rem 0.65rem 1rem;
-        border: 1.5px dashed var(--hair-dark); border-radius: 14px; background: var(--stage-bg);
+        display: flex; align-items: stretch; gap: 0.6rem; padding: 0.55rem 0.55rem 0.55rem 0.95rem;
+        border: 1.5px dashed var(--hair-dark); border-radius: 14px; background: var(--stage-elev);
       }
-      .code-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
-      .code-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; color: var(--on-dark-faint); }
+      .code-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; text-align: left; }
+      .code-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; color: var(--on-dark-faint); }
       .code-val {
-        font-family: "Noto Serif TC", serif; font-size: 1.6rem; font-weight: 600; letter-spacing: 0.14em;
+        font-family: "Noto Serif TC", serif; font-size: 1.45rem; font-weight: 500; letter-spacing: 0.08em;
         color: var(--on-dark); font-variant-numeric: tabular-nums; line-height: 1.2;
       }
       .rand-seed {
-        border: 1px solid var(--hair-dark); border-radius: 10px; background: var(--stage-elev-2);
-        color: var(--on-dark-mute); cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 700;
-        padding: 0.5rem 0.8rem; min-height: 2.5rem; flex-shrink: 0;
+        align-self: center; border: 1px solid var(--hair-dark); border-radius: 10px; background: var(--stage-elev-2);
+        color: var(--on-dark-mute); cursor: pointer; font: inherit; padding: 0.55rem 0.8rem; flex-shrink: 0;
+        min-height: 2.75rem;
       }
-      .rand-seed:hover { color: var(--on-dark); border-color: rgb(255 255 255 / 24%); }
-      .code-input {
-        width: 100%; box-sizing: border-box; padding: 0.85rem 1rem;
-        border: 1.5px solid var(--hair-dark); border-radius: 14px;
-        background: var(--stage-bg); color: var(--on-dark);
-        font-family: "Noto Serif TC", serif; font-size: 1.55rem; font-weight: 600;
-        letter-spacing: 0.28em; text-align: center; font-variant-numeric: tabular-nums;
-      }
-      .code-input::placeholder { font-family: "Noto Sans TC", sans-serif; font-size: 0.98rem; letter-spacing: 0.04em; color: var(--on-dark-faint); font-weight: 400; }
-      .code-input:focus { outline: 2px solid var(--v-red); outline-offset: 1px; border-color: transparent; }
+      .rand-seed:hover { color: var(--on-dark); }
+      .rand-seed:focus-visible { outline: 2px solid var(--v-red); outline-offset: 2px; }
 
-      .form-err { min-height: 1.15em; margin: 0; font-size: 0.86rem; color: var(--err-dark); text-align: center; }
-      .join-foot { text-align: center; margin: 0.15rem 0 0; }
+      .settings-row { display: flex; gap: 0.6rem; }
+      .settings-row label { flex: 1; display: flex; flex-direction: column; gap: 0.28rem; font-size: 0.78rem; color: var(--on-dark-mute); }
+      .settings-row input, .settings-row select {
+        width: 100%; box-sizing: border-box; padding: 0.65rem 0.75rem; border: 1.5px solid var(--hair-dark);
+        border-radius: 10px; background: var(--stage-elev); color: var(--on-dark); font: inherit; font-size: 1rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .settings-row input:focus, .settings-row select:focus { outline: 2px solid var(--v-red); outline-offset: 1px; border-color: transparent; }
+
+      /* AI 簡易選擇列（沿用分段式極簡風格） */
+      .seg-sm { display: flex; gap: 3px; padding: 3px; background: var(--stage-elev); border: 1.5px solid var(--hair-dark); border-radius: 10px; }
+      .seg-sm-btn {
+        flex: 1; padding: 0.48rem 0.35rem; border: 0; border-radius: 7px; background: none;
+        color: var(--on-dark-mute); font: inherit; font-size: 0.88rem; font-weight: 700;
+        cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .seg-sm-btn:hover { color: var(--on-dark); }
+      .seg-sm-btn.active { background: rgb(212 37 34 / 20%); color: var(--on-dark); box-shadow: inset 0 0 0 1px rgb(212 37 34 / 45%); }
+      .ai-hint { margin: -0.25rem 0 0; font-size: 0.78rem; color: var(--on-dark-faint); text-align: center; }
+
       .shake { animation: shake 320ms ease; }
       @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 
-      /* ===== 等待室 ===== */
-      .wait-box { margin: auto 0; text-align: center; padding: 0.8rem 0 1rem; }
+      /* ===== 等待室（置中） ===== */
+      .wait-box { width: 100%; max-width: 560px; margin: auto; text-align: center; padding: 1rem 0; }
       .lobby-kicker {
         text-align: center; margin: 0 0 0.35rem;
         font-size: 0.76rem; font-weight: 700; letter-spacing: 0.22em; color: var(--v-red);
@@ -340,10 +235,10 @@
         padding: 0.65rem 0.8rem 0.65rem 1.35rem; border: 1.5px dashed var(--hair-dark); border-radius: 16px;
         background: var(--stage-elev);
       }
-      .wait-code { font-family: "Noto Serif TC", serif; font-size: 2.3rem; font-weight: 600; letter-spacing: 0.14em; color: var(--on-dark); margin: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
+      .wait-code { font-family: "Noto Serif TC", serif; font-size: 2.3rem; font-weight: 500; letter-spacing: 0.14em; color: var(--on-dark); margin: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
       .wait-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.45rem; margin: 0.85rem 0 0; }
       .wait-chip {
-        padding: 0.25rem 0.7rem; border-radius: 9999px;
+        padding: 0.24rem 0.68rem; border-radius: 9999px;
         background: var(--stage-elev); border: 1px solid var(--hair-dark-soft);
         font-size: 0.78rem; color: var(--on-dark-mute); font-weight: 600;
       }
@@ -355,11 +250,17 @@
       @media (max-width: 480px) { .wait-players { grid-template-columns: 1fr; } }
       .wait-player {
         background: var(--stage-elev); border: 1px solid var(--hair-dark); border-radius: 14px;
-        padding: 0.65rem 0.75rem; font-size: 0.92rem;
+        padding: 0.62rem 0.75rem; font-size: 0.92rem;
         color: var(--on-dark); display: flex; align-items: center; gap: 0.65rem;
         animation: rise 400ms cubic-bezier(0.22, 0.9, 0.36, 1) backwards;
       }
       .wait-player.ready { border-color: rgb(123 211 154 / 42%); background: rgb(123 211 154 / 6%); }
+      .wp-ava {
+        width: 2rem; height: 2rem; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: rgb(212 37 34 / 16%); color: var(--on-dark); font-weight: 700; font-size: 0.9rem;
+        box-shadow: inset 0 0 0 1px rgb(212 37 34 / 40%);
+      }
       .wp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
       .wp-ok {
         font-size: 0.74rem; font-weight: 700; padding: 0.18rem 0.52rem; border-radius: 9999px;
@@ -373,10 +274,10 @@
       @keyframes wdot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
       @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-      /* ===== 對戰舞台（題目 + 即時排行） ===== */
-      .duel-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; margin-top: 0.2rem; }
+      /* ===== 對戰舞台（題目 + 即時排行，全站深色紅重音） ===== */
+      .duel-grid { width: 100%; margin: auto 0; display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
       @media (min-width: 900px) {
-        .duel-grid.lb-on { grid-template-columns: minmax(0, 1fr) 290px; gap: 1.35rem; }
+        .duel-grid.lb-on { grid-template-columns: minmax(0, 1fr) 280px; gap: 1.3rem; }
       }
 
       .stage-hud {
@@ -393,40 +294,40 @@
       .score-pill {
         display: inline-flex; align-items: center; gap: 5px;
         padding: 0.28rem 0.72rem; border-radius: 9999px;
-        background: rgb(255 255 255 / 6%); border: 1px solid var(--hair-dark-soft);
+        background: rgb(250 249 245 / 6%); border: 1px solid var(--hair-dark-soft);
         color: var(--on-dark); font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums;
       }
-      .score-pill strong { color: var(--gold); }
+      .score-pill strong { color: #ff9c99; }
       .streak-chip {
         display: inline-flex; align-items: center; gap: 4px; padding: 0.26rem 0.68rem;
-        border-radius: 9999px; background: rgb(198 154 58 / 16%); border: 1px solid rgb(198 154 58 / 45%);
-        color: var(--gold); font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+        border-radius: 9999px; background: rgb(212 37 34 / 16%); border: 1px solid rgb(212 37 34 / 45%);
+        color: #ff9c99; font-size: 0.78rem; font-weight: 700; white-space: nowrap;
         animation: chipin 260ms ease;
       }
       @keyframes chipin { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
 
-      .prog { height: 5px; border-radius: 9999px; background: rgb(255 255 255 / 9%); overflow: hidden; margin-bottom: 0.85rem; }
-      .prog-fill { height: 100%; width: 0; border-radius: 9999px; background: linear-gradient(90deg, var(--v-red), #ef6c69); transition: width 300ms cubic-bezier(0.22, 0.9, 0.36, 1); }
+      .prog { height: 5px; border-radius: 9999px; background: rgb(250 249 245 / 9%); overflow: hidden; margin-bottom: 0.85rem; }
+      .prog-fill { height: 100%; width: 0; border-radius: 9999px; background: linear-gradient(90deg, var(--v-red), var(--v-red-soft)); transition: width 300ms cubic-bezier(0.22, 0.9, 0.36, 1); }
 
       .q-card {
-        background: linear-gradient(180deg, rgb(39 36 32 / 94%), rgb(31 29 26 / 98%));
+        background: var(--stage-elev);
         border: 1px solid var(--hair-dark);
-        border-radius: 20px;
+        border-radius: 18px;
         padding: 1.05rem;
-        box-shadow: 0 18px 44px rgb(0 0 0 / 30%), inset 0 1px 0 rgb(255 255 255 / 6%);
+        box-shadow: 0 16px 40px rgb(0 0 0 / 32%);
       }
       @media (min-width: 640px) { .q-card { padding: 1.35rem 1.45rem; } }
 
       .q-timer-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.95rem; }
-      .timer-track { flex: 1; height: 10px; border-radius: 9999px; background: rgb(255 255 255 / 10%); overflow: hidden; }
-      .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--on-dark), #d8d5cc); border-radius: 9999px; transform-origin: 0 50%; transition: background 240ms ease; }
+      .timer-track { flex: 1; height: 10px; border-radius: 9999px; background: rgb(250 249 245 / 10%); overflow: hidden; }
+      .timer-fill { height: 100%; width: 100%; background: var(--on-dark); border-radius: 9999px; transform-origin: 0 50%; transition: background 240ms ease; }
       .timer-fill.low { background: var(--v-red); animation: tpulse 1s ease-in-out infinite; }
       @keyframes tpulse { 50% { opacity: 0.72; } }
       .t-num { color: var(--on-dark); font-weight: 800; font-size: 1.08rem; font-variant-numeric: tabular-nums; min-width: 2.1em; text-align: right; }
       .t-num.low { color: var(--err-dark); }
       .pot-pts {
-        font-size: 0.76rem; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums;
-        padding: 0.16rem 0.5rem; border-radius: 8px; background: rgb(198 154 58 / 12%); border: 1px solid rgb(198 154 58 / 30%);
+        font-size: 0.76rem; font-weight: 700; color: #ff9c99; font-variant-numeric: tabular-nums;
+        padding: 0.16rem 0.52rem; border-radius: 8px; background: rgb(212 37 34 / 14%); border: 1px solid rgb(212 37 34 / 35%);
         white-space: nowrap;
       }
 
@@ -446,7 +347,7 @@
       .vchip.good { color: var(--ok-dark); background: rgb(123 211 154 / 14%); border: 1.5px solid rgb(123 211 154 / 45%); }
       .vchip.bad { color: var(--err-dark); background: rgb(242 135 121 / 12%); border: 1.5px solid rgb(242 135 121 / 40%); }
       @keyframes vpop { 0% { transform: scale(0.75); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-      .fb-track { width: 140px; height: 3px; border-radius: 9999px; background: rgb(255 255 255 / 12%); overflow: hidden; }
+      .fb-track { width: 140px; height: 3px; border-radius: 9999px; background: rgb(250 249 245 / 12%); overflow: hidden; }
       .fb-fill { height: 100%; width: 100%; background: var(--on-dark-mute); transform-origin: 0 50%; animation: fbdrain var(--fb-ms, 2000ms) linear forwards; }
       @keyframes fbdrain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
@@ -477,12 +378,12 @@
       .ans-btn .txt { flex: 1; min-width: 0; word-break: break-word; }
 
       .ans-red { background: #b92320; }
-      .ans-gold { background: #8c6918; }
-      .ans-plum { background: #6f3966; }
+      .ans-slate { background: #36332f; }
+      .ans-plum { background: #6b3a63; }
       .ans-green { background: #296b48; }
       .ans-btn.dimmed { opacity: 0.42; filter: saturate(0.55); }
       .ans-btn.picked { outline: 3px solid rgb(250 249 245 / 92%); outline-offset: -3px; transform: scale(0.985); }
-      .ans-btn.right { opacity: 1; outline: 3.5px solid var(--gold); outline-offset: -3px; box-shadow: 0 0 0 2px rgb(198 154 58 / 35%), 0 8px 20px rgb(0 0 0 / 32%); }
+      .ans-btn.right { opacity: 1; outline: 3.5px solid var(--ok-dark); outline-offset: -3px; box-shadow: 0 0 0 2px rgb(123 211 154 / 35%), 0 8px 20px rgb(0 0 0 / 32%); }
       .ans-btn.good { opacity: 1; outline: 3.5px solid var(--ok-dark); outline-offset: -3px; filter: brightness(1.1); box-shadow: 0 0 0 2px rgb(123 211 154 / 35%), 0 8px 20px rgb(0 0 0 / 32%); }
       .ans-btn.bad { opacity: 0.88; outline: 3.5px solid var(--err-dark); outline-offset: -3px; filter: saturate(0.75) brightness(0.85); }
 
@@ -493,7 +394,6 @@
       .kbd-hint { display: none; }
       @media (hover: hover) and (pointer: fine) { .kbd-hint { display: inline; } }
 
-      /* 全螢幕輕微回饋閃動 */
       body.flash-good::after, body.flash-bad::after {
         content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 6;
         animation: tintflash 620ms ease forwards;
@@ -504,14 +404,14 @@
 
       /* ===== 即時排行榜側欄 ===== */
       .lb {
-        border: 1px solid var(--hair-dark); border-radius: 18px; background: var(--stage-elev);
+        border: 1px solid var(--hair-dark); border-radius: 16px; background: var(--stage-elev);
         padding: 0.85rem 0.9rem; box-sizing: border-box;
       }
-      .lb-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 0.55rem; }
+      .lb-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 0.5rem; }
       .lb-title { margin: 0; font-size: 0.72rem; letter-spacing: 0.16em; color: var(--on-dark-mute); font-weight: 700; }
       .lb-row {
         display: flex; align-items: center; gap: 0.52rem;
-        padding: 0.52rem 0.45rem; border-top: 1px solid var(--hair-dark-soft); font-size: 0.86rem;
+        padding: 0.5rem 0.45rem; border-top: 1px solid var(--hair-dark-soft); font-size: 0.86rem;
         border-radius: 10px;
       }
       .lb-row:first-of-type { border-top: 0; }
@@ -521,9 +421,9 @@
         font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
         background: var(--hair-dark-soft); color: var(--on-dark-mute);
       }
-      .lb-row:first-of-type .lb-rank { background: rgb(198 154 58 / 22%); color: var(--gold); box-shadow: inset 0 0 0 1px rgb(198 154 58 / 48%); }
-      .lb-row:nth-of-type(2) .lb-rank { background: rgb(255 255 255 / 12%); color: var(--on-dark); box-shadow: inset 0 0 0 1px var(--hair-dark); }
-      .lb-row:nth-of-type(3) .lb-rank { background: rgb(205 127 50 / 16%); color: #d09a5e; box-shadow: inset 0 0 0 1px rgb(205 127 50 / 42%); }
+      .lb-row:first-of-type .lb-rank { background: rgb(212 37 34 / 22%); color: #ff9c99; box-shadow: inset 0 0 0 1px rgb(212 37 34 / 48%); }
+      .lb-row:nth-of-type(2) .lb-rank { background: rgb(250 249 245 / 12%); color: var(--on-dark); box-shadow: inset 0 0 0 1px var(--hair-dark); }
+      .lb-row:nth-of-type(3) .lb-rank { background: rgb(250 249 245 / 7%); color: var(--on-dark-mute); }
       .lb-main { flex: 1; min-width: 0; }
       .lb-name-line { display: flex; align-items: center; gap: 0.32rem; min-width: 0; }
       .lb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-dark); font-weight: 600; }
@@ -531,22 +431,22 @@
       .ai-tag {
         flex-shrink: 0; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em;
         padding: 0.08rem 0.34rem; border-radius: 5px;
-        background: rgb(198 154 58 / 18%); color: var(--gold); border: 1px solid rgb(198 154 58 / 38%);
+        background: rgb(212 37 34 / 16%); color: #ff9c99; border: 1px solid rgb(212 37 34 / 38%);
       }
       .lb-sub { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.16rem; }
-      .lb-mini-bar { flex: 1; height: 3px; border-radius: 9999px; background: rgb(255 255 255 / 9%); overflow: hidden; }
-      .lb-mini-fill { height: 100%; background: var(--gold); border-radius: 9999px; transition: width 240ms ease; }
+      .lb-mini-bar { flex: 1; height: 3px; border-radius: 9999px; background: rgb(250 249 245 / 9%); overflow: hidden; }
+      .lb-mini-fill { height: 100%; background: rgb(250 249 245 / 45%); border-radius: 9999px; transition: width 240ms ease; }
       .lb-row.me-row .lb-mini-fill { background: var(--v-red); }
       .lb-q { color: var(--on-dark-mute); font-size: 0.7rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .lb-q.done { color: var(--ok-dark); font-weight: 700; }
       .lb-right { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
       .lb-pts { color: var(--on-dark); font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.92rem; }
-      .lb-combo { color: var(--gold); font-size: 0.68rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .lb-combo { color: #ff9c99; font-size: 0.68rem; font-weight: 700; font-variant-numeric: tabular-nums; }
       .lb-row.me-row { background: rgb(212 37 34 / 10%); }
       .lb-row.rise { animation: lb-rise 1.4s cubic-bezier(0.22, 0.9, 0.36, 1); }
       .lb-row.drop { animation: lb-drop 1.4s ease; }
-      @keyframes lb-rise { 0% { background: rgb(198 154 58 / 30%); transform: translateY(-2px); } 100% { background: transparent; transform: none; } }
-      @keyframes lb-drop { 0% { background: rgb(242 135 121 / 16%); } 100% { background: transparent; } }
+      @keyframes lb-rise { 0% { background: rgb(212 37 34 / 28%); transform: translateY(-2px); } 100% { background: transparent; transform: none; } }
+      @keyframes lb-drop { 0% { background: rgb(242 135 121 / 14%); } 100% { background: transparent; } }
 
       @media (max-width: 899px) {
         .duel-grid.lb-on { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -559,41 +459,40 @@
         .lb-pts { font-size: 0.8rem; }
       }
 
-      /* ===== 終局結算 ===== */
-      .fin-wrap { max-width: 680px; margin: 0 auto; width: 100%; box-sizing: border-box; padding-bottom: 1rem; }
+      /* ===== 終局結算（置中） ===== */
+      .fin-wrap { max-width: 660px; margin: auto; width: 100%; box-sizing: border-box; padding-bottom: 1rem; }
       .winner-banner {
         text-align: center; font-family: "Noto Serif TC", serif; font-size: clamp(1.7rem, 5vw, 2.15rem);
         margin: 0.4rem 0 0.25rem; animation: vpop 440ms cubic-bezier(0.34, 1.56, 0.64, 1);
       }
-      .winner-banner.win { color: var(--gold); text-shadow: 0 2px 26px rgb(198 154 58 / 32%); }
+      .winner-banner.win { color: #ff9c99; text-shadow: 0 2px 26px rgb(212 37 34 / 30%); }
       .winner-banner.lose { color: var(--err-dark); }
       .winner-banner.tie { color: var(--on-dark); }
       .fin-sub { text-align: center; color: var(--on-dark-mute); font-size: 0.88rem; margin: 0 0 1.1rem; }
 
-      /* 頒獎台 */
-      .podium { display: flex; align-items: flex-end; justify-content: center; gap: 0.65rem; margin: 1.2rem 0 1.35rem; }
+      /* 頒獎台（全站深色紅重音） */
+      .podium { display: flex; align-items: flex-end; justify-content: center; gap: 0.65rem; margin: 1.1rem 0 1.3rem; }
       .pod { flex: 1; max-width: 145px; text-align: center; min-width: 0; }
       .pod .p-ava {
         width: 2.3rem; height: 2.3rem; margin: 0 auto 0.3rem; border-radius: 50%;
         display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem;
         background: var(--stage-elev-2); border: 1.5px solid var(--hair-dark); color: var(--on-dark);
       }
-      .pod.p1 .p-ava { background: rgb(198 154 58 / 22%); border-color: var(--gold); color: var(--gold); }
+      .pod.p1 .p-ava { background: rgb(212 37 34 / 22%); border-color: var(--v-red); color: #ff9c99; }
       .pod.me .p-ava { border-color: var(--v-red); box-shadow: 0 0 0 2px rgb(212 37 34 / 30%); }
       .pod .p-name { font-weight: 700; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-dark); }
       .pod .p-score { color: var(--on-dark-mute); font-size: 0.78rem; font-variant-numeric: tabular-nums; margin-top: 0.1rem; }
       .pod .p-block {
         margin-top: 0.45rem; border-radius: 12px 12px 4px 4px; display: flex; align-items: center; justify-content: center;
-        color: #191714; font-family: "Noto Serif TC", serif; font-weight: 700;
-        box-shadow: inset 0 2px 0 rgb(255 255 255 / 26%);
+        font-family: "Noto Serif TC", serif; font-weight: 700;
+        box-shadow: inset 0 2px 0 rgb(255 255 255 / 18%);
         animation: podup 420ms cubic-bezier(0.22, 0.9, 0.36, 1) backwards;
       }
       @keyframes podup { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); } }
-      .pod.p1 .p-block { height: 84px; background: linear-gradient(180deg, #deb14e, var(--gold)); font-size: 1.65rem; animation-delay: 160ms; }
-      .pod.p2 .p-block { height: 58px; background: linear-gradient(180deg, #e7e5de, #bdbab2); font-size: 1.3rem; animation-delay: 80ms; }
-      .pod.p3 .p-block { height: 42px; background: linear-gradient(180deg, #ca9c64, #a77c45); font-size: 1.1rem; }
+      .pod.p1 .p-block { height: 84px; background: linear-gradient(180deg, var(--v-red-soft), var(--v-red)); color: #fff; font-size: 1.65rem; animation-delay: 160ms; }
+      .pod.p2 .p-block { height: 58px; background: linear-gradient(180deg, #3c3934, #2d2a26); color: var(--on-dark); border: 1px solid var(--hair-dark); font-size: 1.3rem; animation-delay: 80ms; }
+      .pod.p3 .p-block { height: 42px; background: linear-gradient(180deg, #2d2a26, #24221f); color: var(--on-dark-mute); border: 1px solid var(--hair-dark-soft); font-size: 1.1rem; }
 
-      /* 我的成績數據格 */
       .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1.1rem; }
       @media (max-width: 520px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
       .stat-tile {
@@ -602,7 +501,7 @@
       }
       .stat-tile span { display: block; font-size: 0.72rem; color: var(--on-dark-mute); }
       .stat-tile strong { display: block; margin-top: 0.2rem; font-size: 1.2rem; color: var(--on-dark); font-variant-numeric: tabular-nums; }
-      .stat-tile.gold strong { color: var(--gold); }
+      .stat-tile.accent strong { color: #ff9c99; }
 
       .standings { margin: 0 0 1.2rem; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.42rem; }
       .standings li {
@@ -610,7 +509,7 @@
         background: var(--stage-elev); border: 1px solid var(--hair-dark-soft); border-radius: 12px;
         padding: 0.58rem 0.85rem; font-size: 0.94rem; color: var(--on-dark);
       }
-      .standings li:first-child { border-color: rgb(198 154 58 / 50%); background: rgb(198 154 58 / 8%); }
+      .standings li:first-child { border-color: rgb(212 37 34 / 48%); background: rgb(212 37 34 / 9%); }
       .standings li.me-st { border-color: rgb(212 37 34 / 45%); }
       .standings .st-rank {
         width: 1.65rem; height: 1.65rem; border-radius: 50%; flex-shrink: 0;
@@ -618,16 +517,16 @@
         font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums;
         background: var(--hair-dark-soft); color: var(--on-dark-mute);
       }
-      .standings li:first-child .st-rank { background: rgb(198 154 58 / 22%); color: var(--gold); box-shadow: inset 0 0 0 1px rgb(198 154 58 / 45%); }
-      .standings li:nth-child(2) .st-rank { background: rgb(255 255 255 / 12%); color: var(--on-dark); }
-      .standings li:nth-child(3) .st-rank { background: rgb(205 127 50 / 16%); color: #d09a5e; }
+      .standings li:first-child .st-rank { background: rgb(212 37 34 / 22%); color: #ff9c99; box-shadow: inset 0 0 0 1px rgb(212 37 34 / 45%); }
+      .standings li:nth-child(2) .st-rank { background: rgb(250 249 245 / 12%); color: var(--on-dark); }
+      .standings li:nth-child(3) .st-rank { background: rgb(250 249 245 / 7%); color: var(--on-dark-mute); }
       .standings .st-score { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 800; }
 
       .wait-ai-bar {
         display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
         padding: 0.65rem 0.85rem; border-radius: 12px; margin-bottom: 1rem;
-        background: rgb(198 154 58 / 10%); border: 1px solid rgb(198 154 58 / 35%);
-        font-size: 0.84rem; color: #f6e3b4;
+        background: rgb(212 37 34 / 10%); border: 1px solid rgb(212 37 34 / 35%);
+        font-size: 0.84rem; color: #ff9c99;
       }
 
       .rev-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; margin: 1.1rem 0 0.65rem; }
@@ -637,7 +536,7 @@
         padding: 0.28rem 0.7rem; border-radius: 9999px; border: 1px solid var(--hair-dark);
         background: var(--stage-elev); color: var(--on-dark-mute); font: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer;
       }
-      .rev-fbtn.active { background: var(--on-dark); color: var(--stage-bg); border-color: var(--on-dark); }
+      .rev-fbtn.active { background: var(--v-red); color: #fff; border-color: var(--v-red); }
 
       .review-item { border: 1px solid var(--hair-dark-soft); border-radius: 14px; padding: 0.78rem 0.9rem; margin: 0 0 0.55rem; background: var(--stage-elev); }
       .review-item .rq { margin: 0 0 0.4rem; font-size: 0.92rem; color: var(--on-dark); font-weight: 600; line-height: 1.45; }
@@ -658,7 +557,7 @@
       .q-text:focus { outline: none; }
 
       @media (prefers-reduced-motion: reduce) {
-        .view-anim, .ans-btn, .streak-chip, .play-glow-a, .play-glow-b,
+        .view-anim, .join-box > *, .ans-btn, .streak-chip, .play-glow-a, .play-glow-b,
         .pod .p-block, .shake, .wait-player, .wait-dot, .btn-glow::after,
         .winner-banner, .vchip, .lb-row.rise, .lb-row.drop, .fb-fill { animation: none !important; transition: none !important; }
         .timer-fill, .prog-fill, .lb-mini-fill { transition: none !important; }
@@ -672,7 +571,7 @@
       <div class="play-glow play-glow-a" aria-hidden="true"></div>
       <div class="play-glow play-glow-b" aria-hidden="true"></div>
       <header class="arena-topbar">
-        <a class="play-brand" href="/competition/"><strong>問答競技場</strong><span>· 競技模式</span></a>
+        <a class="play-brand" href="/competition/"><strong>問答競技場</strong>· 多人與 AI 對戰</a>
         <span class="mode-pill hidden" id="modeBadge"></span>
       </header>
       <div id="app" class="screen"></div>
@@ -711,7 +610,7 @@
         var FEEDBACK_MS = 2000;
         var bank = null, bankPromise = null;
         var LETTERS = ["A", "B", "C", "D", "E", "F"];
-        var OPT_CLS = ["ans-red", "ans-gold", "ans-plum", "ans-green"];
+        var OPT_CLS = ["ans-red", "ans-slate", "ans-plum", "ans-green"];
 
         /* ---------- AI 對戰配置 ---------- */
         var AI_PROFILES = {
@@ -735,10 +634,10 @@
           window.setTimeout(function () { el.textContent = text; }, 30);
         }
         function setConn(text) { if (connEl) connEl.textContent = text || ""; }
-        function setBadge(text, cls) {
+        function setBadge(text) {
           if (!modeBadge) return;
           if (!text) { modeBadge.className = "mode-pill hidden"; modeBadge.textContent = ""; return; }
-          modeBadge.className = "mode-pill " + (cls || "");
+          modeBadge.className = "mode-pill";
           modeBadge.textContent = text;
         }
         function nowMs() { return Date.now() + serverOffset; }
@@ -856,7 +755,6 @@
           }
           return idx.slice(0, n).map(function (i) {
             var item = pool[i];
-            // 選項洗牌並重算正解索引，避免長期固定在同一位置
             var order = item.options.map(function (_, oi) { return oi; });
             for (var m = order.length - 1; m > 0; m--) {
               var k = Math.floor(rnd() * (m + 1));
@@ -961,7 +859,7 @@
           return '<span class="streak-chip" title="連擊倍率">連擊 ×' + streak + " · " + mult + "×</span>";
         }
 
-        /* ---------- 主畫面（AI 對戰 / 建立房間 / 加入房間） ---------- */
+        /* ---------- 主畫面（沿用簡潔輸入設計 ＋ AI 對戰分頁） ---------- */
         function renderJoin(msg, isErr) {
           stopAllLoops();
           aiMatch = null;
@@ -971,116 +869,79 @@
           setConn("");
           pendingSeed = randomSeed();
           var savedName = sGet(K_NAME) || (function () { try { return localStorage.getItem(K_NAME) || ""; } catch (e) { return ""; } })();
-          var initialChar = esc(String(savedName).trim().charAt(0) || "你");
-
-          var diffCards = ["easy", "normal", "hard"].map(function (k) {
-            var p = AI_PROFILES[k];
-            return '<button type="button" class="diff-card' + (aiCfg.diff === k ? " active" : "") + '" data-diff="' + k + '">' +
-              "<strong>" + p.label + "</strong>" +
-              "<span>" + p.desc + "</span>" +
-            "</button>";
-          }).join("");
-
-          var botPills = [1, 2, 3].map(function (n) {
-            var label = n === 1 ? "1v1 單挑" : n === 2 ? "1v2 三人戰" : "1v3 四人戰";
-            return '<button type="button" class="pill-btn' + (aiCfg.bots === n ? " active" : "") + '" data-bots="' + n + '">' + label + "</button>";
-          }).join("");
-
-          var rivalChips = AI_BOT_NAMES.slice(0, aiCfg.bots).map(function (bn) {
-            return '<span class="rival-chip"><span class="rival-dot"></span>' + esc(bn) + " · " + AI_PROFILES[aiCfg.diff].label + "</span>";
-          }).join("");
+          var name = esc(savedName);
 
           setView(
             '<div class="join-box">' +
-              '<div class="join-hero">' +
-                '<div class="join-mark"><img src="/assets/agk-icon.png" alt="" width="56" height="56" /></div>' +
-                '<h1 class="join-title">問答競技場</h1>' +
-                '<p class="join-sub">AI 實戰演練或 2–4 人極速搶答 · 即答最高 1000 分 · 連擊最高 2× 加成</p>' +
-              "</div>" +
+              '<div class="join-mark"><img src="/assets/agk-icon.png" alt="" width="56" height="56" /></div>' +
+              '<h1 class="join-title">問答競技場</h1>' +
+              '<p class="join-sub">AI 實戰演練或 2–4 人實時對戰 · 各自作答互不等待</p>' +
               (msg ? '<p class="join-error" role="alert">' + esc(msg) + "</p>" : "") +
-              '<div class="arena-panel">' +
-                '<div class="profile-bar">' +
-                  '<span class="ava-badge" id="avaPreview" aria-hidden="true">' + initialChar + "</span>" +
-                  '<input class="profile-input" id="playerName" maxlength="16" placeholder="輸入你的參賽名字" value="' + esc(savedName) + '" aria-label="你的名字" />' +
-                  '<span class="profile-tag">參賽者</span>' +
-                "</div>" +
-                '<div class="seg" role="tablist">' +
-                  '<button type="button" class="seg-btn ai-tab' + (activeTab === "ai" ? " active" : "") + '" id="segAi" aria-selected="' + (activeTab === "ai") + '">AI 對戰</button>' +
-                  '<button type="button" class="seg-btn' + (activeTab === "create" ? " active" : "") + '" id="segCreate" aria-selected="' + (activeTab === "create") + '">建立房間</button>' +
-                  '<button type="button" class="seg-btn' + (activeTab === "join" ? " active" : "") + '" id="segJoin" aria-selected="' + (activeTab === "join") + '">加入房間</button>' +
-                "</div>" +
-
-                /* --- AI 對戰 --- */
-                '<form id="aiPane" class="join-form' + (activeTab === "ai" ? "" : " hidden") + '">' +
-                  '<div><span class="field-label">AI 難度</span><div class="diff-grid" id="aiDiffGrid">' + diffCards + "</div></div>" +
-                  '<div><span class="field-label">對戰規模</span><div class="pill-group" id="aiBotsGroup">' + botPills + "</div></div>" +
-                  '<div class="ai-rivals-preview" id="aiRivalsPreview"><span>對手：</span>' + rivalChips + "</div>" +
-                  '<div class="settings-row">' +
-                    '<div class="setting-box">' +
-                      '<div class="setting-head"><span>題數</span><input class="setting-num" id="aiCount" type="number" min="1" max="50" value="' + aiCfg.count + '" inputmode="numeric" aria-label="AI 對戰題數" /></div>' +
-                      '<div class="pill-group" data-target="aiCount">' +
-                        '<button type="button" class="pill-btn' + (aiCfg.count === 5 ? " active" : "") + '" data-val="5">5</button>' +
-                        '<button type="button" class="pill-btn' + (aiCfg.count === 10 ? " active" : "") + '" data-val="10">10</button>' +
-                        '<button type="button" class="pill-btn' + (aiCfg.count === 20 ? " active" : "") + '" data-val="20">20</button>' +
-                      "</div>" +
-                    "</div>" +
-                    '<div class="setting-box">' +
-                      '<div class="setting-head"><span>秒／題</span><input class="setting-num" id="aiSpq" type="number" min="3" max="30" value="' + aiCfg.spq + '" inputmode="numeric" aria-label="AI 對戰每題秒數" /></div>' +
-                      '<div class="pill-group" data-target="aiSpq">' +
-                        '<button type="button" class="pill-btn' + (aiCfg.spq === 5 ? " active" : "") + '" data-val="5">5s</button>' +
-                        '<button type="button" class="pill-btn' + (aiCfg.spq === 8 ? " active" : "") + '" data-val="8">8s</button>' +
-                        '<button type="button" class="pill-btn' + (aiCfg.spq === 12 ? " active" : "") + '" data-val="12">12s</button>' +
-                      "</div>" +
-                    "</div>" +
-                  "</div>" +
-                  '<button type="submit" class="btn gold btn-glow btn-block" id="aiStartBtn">立即對戰 AI</button>' +
-                  '<p class="form-err" id="aiMsg" role="alert"></p>' +
-                "</form>" +
-
-                /* --- 建立房間 --- */
-                '<form id="createPane" class="join-form' + (activeTab === "create" ? "" : " hidden") + '">' +
-                  '<div class="code-ticket">' +
-                    '<div class="code-main"><span class="code-label">6 位數對戰碼</span>' +
-                    '<span class="code-val" id="cSeedText">' + esc(pendingSeed) + "</span></div>" +
-                    '<button type="button" class="rand-seed" id="randSeed" aria-label="換一個對戰碼">重抽</button>' +
-                  "</div>" +
-                  '<div class="settings-row">' +
-                    '<div class="setting-box">' +
-                      '<div class="setting-head"><span>題數</span><input class="setting-num" id="cCount" type="number" min="1" max="50" value="10" inputmode="numeric" aria-label="多人對戰題數" /></div>' +
-                      '<div class="pill-group" data-target="cCount">' +
-                        '<button type="button" class="pill-btn active" data-val="10">10</button>' +
-                        '<button type="button" class="pill-btn" data-val="15">15</button>' +
-                        '<button type="button" class="pill-btn" data-val="20">20</button>' +
-                      "</div>" +
-                    "</div>" +
-                    '<div class="setting-box">' +
-                      '<div class="setting-head"><span>秒／題</span><input class="setting-num" id="cSpq" type="number" min="3" max="30" value="5" inputmode="numeric" aria-label="多人對戰每題秒數" /></div>' +
-                      '<div class="pill-group" data-target="cSpq">' +
-                        '<button type="button" class="pill-btn active" data-val="5">5s</button>' +
-                        '<button type="button" class="pill-btn" data-val="8">8s</button>' +
-                        '<button type="button" class="pill-btn" data-val="12">12s</button>' +
-                      "</div>" +
-                    "</div>" +
-                  "</div>" +
-                  '<button type="submit" class="btn primary btn-block">建立並等待對手</button>' +
-                  '<p class="form-err" id="cMsg" role="alert"></p>' +
-                "</form>" +
-
-                /* --- 加入房間 --- */
-                '<form id="joinPane" class="join-form' + (activeTab === "join" ? "" : " hidden") + '">' +
-                  '<input class="code-input" id="jSeed" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="輸入 6 位對戰碼" aria-label="對戰碼" />' +
-                  '<button type="submit" class="btn primary btn-block">加入對戰</button>' +
-                  '<p class="form-err" id="jMsg" role="alert"></p>' +
-                "</form>" +
+              '<div class="seg" role="tablist">' +
+                '<button type="button" class="seg-btn' + (activeTab === "ai" ? " active" : "") + '" id="segAi" aria-selected="' + (activeTab === "ai") + '">AI 對戰</button>' +
+                '<button type="button" class="seg-btn' + (activeTab === "create" ? " active" : "") + '" id="segCreate" aria-selected="' + (activeTab === "create") + '">建立對戰</button>' +
+                '<button type="button" class="seg-btn' + (activeTab === "join" ? " active" : "") + '" id="segJoin" aria-selected="' + (activeTab === "join") + '">加入對戰</button>' +
               "</div>" +
-              '<p class="join-foot"><a class="leave" href="/competition/">← 返回單人競賽模擬</a></p>' +
-            "</div>", "#playerName");
 
-          var nameInput = document.getElementById("playerName");
-          var avaEl = document.getElementById("avaPreview");
-          nameInput.addEventListener("input", function () {
-            var ch = nameInput.value.trim().charAt(0) || "你";
-            avaEl.textContent = ch;
+              /* --- AI 對戰 --- */
+              '<form id="aiPane" class="join-form' + (activeTab === "ai" ? "" : " hidden") + '">' +
+                '<input class="name-input" id="aName" maxlength="16" placeholder="你的名字" value="' + name + '" aria-label="你的名字" />' +
+                '<div class="settings-row">' +
+                  '<label>AI 難度<div class="seg-sm" id="aiDiffSeg">' +
+                    '<button type="button" class="seg-sm-btn' + (aiCfg.diff === "easy" ? " active" : "") + '" data-diff="easy">新秀</button>' +
+                    '<button type="button" class="seg-sm-btn' + (aiCfg.diff === "normal" ? " active" : "") + '" data-diff="normal">校隊</button>' +
+                    '<button type="button" class="seg-sm-btn' + (aiCfg.diff === "hard" ? " active" : "") + '" data-diff="hard">大師</button>' +
+                  '</div></label>' +
+                  '<label>AI 對手<div class="seg-sm" id="aiBotsSeg">' +
+                    '<button type="button" class="seg-sm-btn' + (aiCfg.bots === 1 ? " active" : "") + '" data-bots="1">1 位</button>' +
+                    '<button type="button" class="seg-sm-btn' + (aiCfg.bots === 2 ? " active" : "") + '" data-bots="2">2 位</button>' +
+                    '<button type="button" class="seg-sm-btn' + (aiCfg.bots === 3 ? " active" : "") + '" data-bots="3">3 位</button>' +
+                  '</div></label>' +
+                "</div>" +
+                '<p class="ai-hint" id="aiDiffHint">' + AI_PROFILES[aiCfg.diff].desc + "</p>" +
+                '<div class="settings-row">' +
+                  '<label>題數<input id="aCount" type="number" min="1" max="50" value="' + aiCfg.count + '" inputmode="numeric" /></label>' +
+                  '<label>秒／題（作答時間）<input id="aSpq" type="number" min="3" max="30" value="' + aiCfg.spq + '" inputmode="numeric" /></label>' +
+                "</div>" +
+                '<button type="submit" class="btn primary btn-block" id="aiStartBtn">開始 AI 對戰</button>' +
+                '<p class="form-err" id="aiMsg" role="alert"></p>' +
+              "</form>" +
+
+              /* --- 建立對戰 --- */
+              '<form id="createPane" class="join-form' + (activeTab === "create" ? "" : " hidden") + '">' +
+                '<input class="name-input" id="cName" maxlength="16" placeholder="你的名字" value="' + name + '" aria-label="你的名字" />' +
+                '<div class="code-ticket">' +
+                  '<div class="code-main"><span class="code-label">對戰碼（6 位數字）</span>' +
+                  '<span class="code-val" id="cSeedText">' + esc(pendingSeed) + "</span></div>" +
+                  '<button type="button" class="rand-seed" id="randSeed" aria-label="換一個對戰碼">重抽</button>' +
+                "</div>" +
+                '<div class="settings-row">' +
+                  '<label>題數<input id="cCount" type="number" min="1" max="50" value="10" inputmode="numeric" /></label>' +
+                  '<label>秒／題（作答時間）<input id="cSpq" type="number" min="3" max="30" value="5" inputmode="numeric" /></label>' +
+                "</div>" +
+                '<button type="submit" class="btn primary btn-block">建立並等待</button>' +
+                '<p class="form-err" id="cMsg" role="alert"></p>' +
+              "</form>" +
+
+              /* --- 加入對戰 --- */
+              '<form id="joinPane" class="join-form' + (activeTab === "join" ? "" : " hidden") + '">' +
+                '<input class="name-input" id="jName" maxlength="16" placeholder="你的名字" value="' + name + '" aria-label="你的名字" />' +
+                '<input class="name-input" id="jSeed" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="6 位數對戰碼" aria-label="對戰碼" />' +
+                '<button type="submit" class="btn primary btn-block">加入</button>' +
+                '<p class="form-err" id="jMsg" role="alert"></p>' +
+              "</form>" +
+
+              '<p class="join-foot"><a class="leave" href="/competition/">返回競賽模擬</a></p>' +
+            "</div>", activeTab === "join" ? "#jName" : activeTab === "create" ? "#cName" : "#aName");
+
+          // 三個名字欄同步
+          var nameInputs = ["aName", "cName", "jName"].map(function (id) { return document.getElementById(id); });
+          nameInputs.forEach(function (inp) {
+            if (!inp) return;
+            inp.addEventListener("input", function () {
+              var v = inp.value;
+              nameInputs.forEach(function (other) { if (other && other !== inp) other.value = v; });
+            });
           });
 
           function switchTab(tab) {
@@ -1091,52 +952,23 @@
               document.getElementById(t[0]).setAttribute("aria-selected", String(on));
               document.getElementById(t[1]).classList.toggle("hidden", !on);
             });
-            if (tab === "join") {
-              var j = document.getElementById("jSeed");
-              if (j) j.focus();
-            }
           }
           document.getElementById("segAi").addEventListener("click", function () { switchTab("ai"); });
           document.getElementById("segCreate").addEventListener("click", function () { switchTab("create"); });
           document.getElementById("segJoin").addEventListener("click", function () { switchTab("join"); });
 
-          function refreshAiPreview() {
-            var chips = AI_BOT_NAMES.slice(0, aiCfg.bots).map(function (bn) {
-              return '<span class="rival-chip"><span class="rival-dot"></span>' + esc(bn) + " · " + AI_PROFILES[aiCfg.diff].label + "</span>";
-            }).join("");
-            document.getElementById("aiRivalsPreview").innerHTML = "<span>對手：</span>" + chips;
-          }
-          document.getElementById("aiDiffGrid").addEventListener("click", function (e) {
-            var card = e.target.closest ? e.target.closest("[data-diff]") : null;
-            if (!card) return;
-            aiCfg.diff = card.dataset.diff;
-            document.querySelectorAll("#aiDiffGrid .diff-card").forEach(function (c) { c.classList.toggle("active", c === card); });
-            refreshAiPreview();
+          document.getElementById("aiDiffSeg").addEventListener("click", function (e) {
+            var btn = e.target.closest ? e.target.closest("[data-diff]") : null;
+            if (!btn) return;
+            aiCfg.diff = btn.dataset.diff;
+            document.querySelectorAll("#aiDiffSeg .seg-sm-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
+            document.getElementById("aiDiffHint").textContent = AI_PROFILES[aiCfg.diff].desc;
           });
-          document.getElementById("aiBotsGroup").addEventListener("click", function (e) {
+          document.getElementById("aiBotsSeg").addEventListener("click", function (e) {
             var btn = e.target.closest ? e.target.closest("[data-bots]") : null;
             if (!btn) return;
             aiCfg.bots = Number(btn.dataset.bots) || 1;
-            document.querySelectorAll("#aiBotsGroup .pill-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
-            refreshAiPreview();
-          });
-
-          // 預設數值藥丸與輸入框雙向同步
-          document.querySelectorAll(".pill-group[data-target]").forEach(function (grp) {
-            var targetId = grp.dataset.target;
-            var inp = document.getElementById(targetId);
-            grp.addEventListener("click", function (e) {
-              var btn = e.target.closest ? e.target.closest("[data-val]") : null;
-              if (!btn || !inp) return;
-              inp.value = btn.dataset.val;
-              grp.querySelectorAll(".pill-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
-            });
-            if (inp) {
-              inp.addEventListener("input", function () {
-                var v = String(inp.value).trim();
-                grp.querySelectorAll(".pill-btn").forEach(function (b) { b.classList.toggle("active", b.dataset.val === v); });
-              });
-            }
+            document.querySelectorAll("#aiBotsSeg .seg-sm-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
           });
 
           document.getElementById("randSeed").addEventListener("click", function () {
@@ -1150,19 +982,10 @@
           if (isErr && msg) announce(msg, true);
         }
 
-        function readPlayerName(msgElId, formId) {
-          var inp = document.getElementById("playerName");
-          var name = inp ? inp.value.trim() : "";
-          if (!name) {
-            formShake(formId || "playerName");
-            if (msgElId) document.getElementById(msgElId).textContent = "請先在上方輸入你的名字。";
-            if (inp) inp.focus();
-            return "";
-          }
+        function saveName(name) {
+          myName = name;
           sSet(K_NAME, name);
           try { localStorage.setItem(K_NAME, name); } catch (e) {}
-          myName = name;
-          return name;
         }
 
         function formShake(id) {
@@ -1176,12 +999,14 @@
         /* ---------- 真人多人：建立／加入 ---------- */
         function doCreate(retries) {
           retries = retries || 0;
-          var name = readPlayerName("cMsg", "createPane");
-          if (!name) return;
+          var name = document.getElementById("cName").value.trim();
           var seed = pendingSeed;
           var count = Math.max(1, Math.min(50, parseInt(document.getElementById("cCount").value, 10) || 10));
           var spq = Math.max(3, Math.min(30, parseInt(document.getElementById("cSpq").value, 10) || 5));
           var msgEl = document.getElementById("cMsg");
+          msgEl.textContent = "";
+          if (!name) { formShake("createPane"); msgEl.textContent = "請輸入名字。"; return; }
+          saveName(name);
           msgEl.textContent = "準備題目…";
           loadBank().then(function () {
             var questions = seededQuestions(seed, count);
@@ -1207,12 +1032,13 @@
         }
 
         function doJoin() {
-          var name = readPlayerName("jMsg", "joinPane");
-          if (!name) return;
+          var name = document.getElementById("jName").value.trim();
           var seed = document.getElementById("jSeed").value.trim();
           var msgEl = document.getElementById("jMsg");
           msgEl.textContent = "";
+          if (!name) { formShake("joinPane"); msgEl.textContent = "請輸入名字。"; return; }
           if (!/^[0-9]{6}$/.test(seed)) { formShake("joinPane"); msgEl.textContent = "對戰碼必須是 6 位數字。"; return; }
+          saveName(name);
           api("join", "POST", { code: seed, name: name }).then(function (d) {
             sSet(K_PIN, d.pin); sSet(K_ID, d.playerId); sSet(K_SEED, seed);
             pin = d.pin; playerId = d.playerId; mySeed = seed;
@@ -1272,13 +1098,15 @@
         }
 
         function startAiBattle() {
-          var name = readPlayerName("aiMsg", "aiPane");
-          if (!name) return;
-          var count = Math.max(1, Math.min(50, parseInt(document.getElementById("aiCount").value, 10) || 10));
-          var spq = Math.max(3, Math.min(30, parseInt(document.getElementById("aiSpq").value, 10) || 5));
+          var name = document.getElementById("aName").value.trim();
+          var count = Math.max(1, Math.min(50, parseInt(document.getElementById("aCount").value, 10) || 10));
+          var spq = Math.max(3, Math.min(30, parseInt(document.getElementById("aSpq").value, 10) || 5));
+          var msgEl = document.getElementById("aiMsg");
+          msgEl.textContent = "";
+          if (!name) { formShake("aiPane"); msgEl.textContent = "請輸入名字。"; return; }
+          saveName(name);
           aiCfg.count = count;
           aiCfg.spq = spq;
-          var msgEl = document.getElementById("aiMsg");
           var btn = document.getElementById("aiStartBtn");
           btn.disabled = true;
           msgEl.textContent = "載入題庫中…";
@@ -1300,7 +1128,7 @@
           lastRenderKey = "";
           answeredIndex = -1;
           chosen = -1;
-          var startAt = Date.now() + 350; // 短暫進場緩衝
+          var startAt = Date.now() + 350;
           var bots = AI_BOT_NAMES.slice(0, botCount).map(function (bn, bi) {
             var b = { id: "bot-" + bi, name: bn, isBot: true, score: 0, streak: 0, maxStreak: 0, answers: [] };
             scheduleBotTurn(b, 0, startAt);
@@ -1322,7 +1150,7 @@
             },
             bots: bots
           };
-          setBadge("AI 對戰 · " + AI_PROFILES[diff].label, "ai");
+          setBadge("AI 對戰 · " + AI_PROFILES[diff].label);
           renderAiQuestion(true);
           aiTickId = window.setInterval(tickAiMatch, 100);
         }
@@ -1384,7 +1212,6 @@
           var anyChange = false;
           m.bots.forEach(function (b) { if (advanceBotAt(b, now)) anyChange = true; });
 
-          // 檢查人類玩家逾時／feedback 結束
           var me = m.me;
           if (me.phase === "question" && now >= me.acceptEnd) {
             resolveAiHumanAnswer(me.idx, null, true, me.acceptEnd);
@@ -1535,7 +1362,7 @@
         function renderWait(d) {
           stopTimerLoop();
           stopFeedbackTimers();
-          setBadge("多人房間 · " + (mySeed || pin), "live");
+          setBadge("多人房間 · " + (mySeed || pin));
           var waitKey = "wait:" + (d.players || []).map(function (p) { return p.name + (p.ready ? "✓" : "·"); }).join("|") + ":" + (d.meReady ? 1 : 0);
           if (waitKey === lastRenderKey) return;
           lastRenderKey = waitKey;
@@ -1543,7 +1370,7 @@
           var slots = "";
           (d.players || []).forEach(function (p, idx) {
             slots += '<div class="wait-player' + (p.ready ? " ready" : "") + '" style="animation-delay:' + idx * 55 + 'ms">' +
-              '<span class="ava-badge" aria-hidden="true">' + esc(String(p.name).trim().charAt(0) || "?") + "</span>" +
+              '<span class="wp-ava" aria-hidden="true">' + esc(String(p.name).trim().charAt(0) || "?") + "</span>" +
               '<span class="wp-name">' + esc(p.name) + (p.isMe ? "（你）" : "") + "</span>" +
               '<span class="wp-ok' + (p.ready ? "" : " pending") + '">' + (p.ready ? "✓ 已就緒" : "準備中") + "</span></div>";
           });
@@ -1563,17 +1390,17 @@
                 '<span class="wait-chip">每題 ' + d.spq + ' 秒</span>' +
                 '<span class="wait-chip">' + (d.players || []).length + ' / ' + (d.maxPlayers || 4) + ' 人</span>' +
               "</div>" +
-              '<p class="wait-sub">分享 6 位對戰碼給朋友，全員按「就緒」即自動開跑</p>' +
+              '<p class="wait-sub">把 6 位對戰碼告訴對手，全員就緒即自動開跑</p>' +
               '<div class="wait-players">' + slots + "</div>" +
               (d.meReady
                 ? '<button type="button" class="btn btn-block" disabled>✓ 已就緒 — 等待其他玩家…</button>'
-                : '<button type="button" class="btn primary btn-glow btn-block" id="readyBtn">我準備好了（就緒）</button>') +
-              '<p class="wait-sub" style="margin-top:0.85rem;"><button type="button" class="leave" id="leaveWaitBtn">離開房間</button></p>' +
+                : '<button type="button" class="btn primary btn-glow btn-block" id="readyBtn">就緒</button>') +
+              '<p class="wait-sub" style="margin-top:0.85rem;"><button type="button" class="leave" id="leaveWaitBtn">離開</button></p>' +
             "</div>", d.meReady ? null : "#readyBtn");
 
           var copyBtn = document.getElementById("copySeed");
           if (copyBtn) copyBtn.addEventListener("click", function () {
-            try { navigator.clipboard.writeText(mySeed || pin); copyBtn.textContent = "已複製 ✓"; } catch (e) {}
+            try { navigator.clipboard.writeText(mySeed || pin); copyBtn.textContent = "已複製"; } catch (e) {}
           });
           var readyBtn = document.getElementById("readyBtn");
           if (readyBtn) readyBtn.addEventListener("click", function () {
@@ -1583,7 +1410,7 @@
               pollTick();
             }).catch(function (err) {
               readyBtn.disabled = false;
-              readyBtn.textContent = "我準備好了（就緒）";
+              readyBtn.textContent = "就緒";
               if (err.status !== 400) setConn(err.message);
             });
           });
@@ -1606,7 +1433,7 @@
           lastRenderKey = key;
           answeredIndex = -1; chosen = -1;
           lastBoard = d.board || null;
-          if (!d.isAi) setBadge("多人對戰 · " + (mySeed || pin), "live");
+          if (!d.isAi) setBadge("多人對戰 · " + (mySeed || pin));
 
           setView(
             '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
@@ -1773,7 +1600,6 @@
         /* ---------- 終局頒獎台與複習 ---------- */
         function podiumHtml(standings) {
           if (!standings || standings.length < 2) return "";
-          // 視覺順序：第 2 名（左）、第 1 名（中）、第 3 名（右）
           var slots = [];
           if (standings[1]) slots.push({ p: standings[1], cls: "p2", rank: 2 });
           if (standings[0]) slots.push({ p: standings[0], cls: "p1", rank: 1 });
@@ -1871,7 +1697,7 @@
           }
           var stats = myStatsFromReview(d);
           var waitAiHtml = d.isAi && !d.gameEnded
-            ? '<div class="wait-ai-bar" id="waitAiBar"><span>AI 對手仍在作答剩餘題目…</span><button type="button" class="btn sm gold" id="ffAiBtn">快轉看最終結果</button></div>'
+            ? '<div class="wait-ai-bar" id="waitAiBar"><span>AI 對手仍在作答剩餘題目…</span><button type="button" class="btn sm primary" id="ffAiBtn">快轉看最終結果</button></div>'
             : "";
 
           setView(
@@ -1882,7 +1708,7 @@
               waitAiHtml +
               '<div id="finPodium">' + podiumHtml(d.standings) + "</div>" +
               '<div class="stat-grid">' +
-                '<div class="stat-tile gold"><span>我的總分</span><strong>' + stats.score + "</strong></div>" +
+                '<div class="stat-tile accent"><span>我的總分</span><strong>' + stats.score + "</strong></div>" +
                 '<div class="stat-tile"><span>答對率</span><strong>' + stats.acc + "</strong></div>" +
                 '<div class="stat-tile"><span>答對題數</span><strong>' + stats.correctText + "</strong></div>" +
                 '<div class="stat-tile"><span>' + (stats.avgSec ? "平均作答" : "最高連擊") + "</span><strong>" + (stats.avgSec || ("×" + stats.maxStreak)) + "</strong></div>" +
@@ -1899,7 +1725,7 @@
               '<div id="finReviewList">' + buildReviewHtml(d.review) + "</div>" +
               '<div class="fin-actions">' +
                 (d.isAi
-                  ? '<button type="button" class="btn gold" id="rematchBtn">再戰一局</button>' +
+                  ? '<button type="button" class="btn primary" id="rematchBtn">再戰一局</button>' +
                     '<button type="button" class="btn" id="againBtn">更換設定</button>'
                   : '<button type="button" class="btn primary" id="againBtn">新對戰</button>') +
                 '<a class="btn" href="/competition/">返回競賽模擬</a>' +
