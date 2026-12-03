@@ -493,7 +493,7 @@
         var lastRenderKey = "";
         var rafId = 0;
         var lastBoard = null; // 最近一次 state 的排行榜（作答回應渲染 feedback 時沿用）
-        var FEEDBACK_MS = 600; // 與 api/duel.js 一致：作答後結果停留（單人式節奏）
+        var FEEDBACK_MS = 2000; // 與 api/duel.js 一致：作答後結果停留
         var bank = null, bankPromise = null;
         var LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -545,10 +545,16 @@
           // 對戰碼：6 位數字
           return String(100000 + Math.floor(Math.random() * 900000));
         }
+        function foldKey(s) {
+          return String(s || "").normalize("NFKC").toLowerCase()
+            .replace(/那/g, "哪").replace(/什麼/g, "甚麼")
+            .replace(/哪一個/g, "哪個").replace(/哪一項/g, "哪項")
+            .replace(/[^\p{L}\p{N}]+/gu, "");
+        }
         function loadBank() {
           if (bankPromise) return bankPromise;
           // 主路徑：單一來源 API（Supabase 覆寫層已於伺服器端合併＋去重）
-          bankPromise = fetch("/api/bank", { cache: "no-store" })
+          bankPromise = fetch("/api/bank")
             .then(function (r) {
               if (!r.ok) throw new Error("題庫 API " + r.status);
               return r.json();
@@ -560,7 +566,7 @@
               return bank;
             })
             .catch(function () {
-              // 後備：靜態題庫檔＋雲端覆寫層（原機制）
+              // 後備：靜態題庫檔＋雲端覆寫層（與 api/bank 合併規則一致）
               return Promise.all([
                 fetch("/competition/guoqing.js", { cache: "no-store" }).then(function (r) {
                   if (!r.ok) throw new Error("無法載入題庫");
@@ -580,13 +586,23 @@
                     if (obj && Array.isArray(obj.options) && obj.options.length >= 2) list.push(obj);
                   } catch (e) { /* 跳過壞行 */ }
                 }
-                var overrides = {};
+                var latest = {};
                 ((results[1] && results[1].rows) || []).forEach(function (row) {
-                  if (row && !row.deleted && Array.isArray(row.options) && row.options.length) overrides[row.q] = row;
+                  if (!row || !row.q) return;
+                  var k = foldKey(row.orig_q || row.q);
+                  if (!latest[k]) latest[k] = row;
                 });
-                list.forEach(function (item) {
-                  var ov = overrides[item.q];
-                  if (ov && typeof ov.c === "number" && ov.c < ov.options.length) { item.options = ov.options; item.c = ov.c; }
+                for (var d = list.length - 1; d >= 0; d--) {
+                  if (latest[foldKey(list[d].q)] && latest[foldKey(list[d].q)].deleted) list.splice(d, 1);
+                }
+                var map = {};
+                list.forEach(function (item, idx) { var k = foldKey(item.q); if (map[k] == null) map[k] = idx; });
+                Object.keys(latest).forEach(function (k) {
+                  var ov = latest[k];
+                  if (ov.deleted || !Array.isArray(ov.options) || ov.options.length < 2) return;
+                  var entry = { q: String(ov.q), options: ov.options.map(String), c: Number(ov.c) || 0 };
+                  if (map[k] != null) list[map[k]] = entry;
+                  else list.push(entry);
                 });
                 bank = list;
                 return bank;
@@ -985,6 +1001,7 @@
 
         function renderFinished(d, initial) {
           stopTimerLoop();
+          if (d.gameEnded) stopPolling();
           var key = "fin:" + (d.gameEnded ? 1 : 0);
           if (key === lastRenderKey && !initial) { updateFinLive(d); return; }
           lastRenderKey = key;

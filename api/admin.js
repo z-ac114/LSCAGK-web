@@ -25,8 +25,23 @@ async function handleVerify(req, res) {
 }
 
 /* ---------- pdfs: GET / PATCH / DELETE ---------- */
-async function handlePdfs(req, res) {
+async function handlePdfs(req, res, url) {
   if (req.method === "GET") {
+    const signPath = url && url.searchParams.get("sign");
+    if (signPath) {
+      if (!safePath(signPath)) { json(res, 400, { error: "無效的路徑。" }); return; }
+      const sr = await sb("/storage/v1/object/sign/pdfs/" + signPath, {
+        method: "POST",
+        headers: serviceHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ expiresIn: 600 })
+      });
+      const stext = await sr.text();
+      let sj = {};
+      try { sj = JSON.parse(stext); } catch (e) {}
+      if (!sr.ok || !sj.signedURL) { json(res, 502, { error: "簽署失敗：" + stext.slice(0, 200) }); return; }
+      json(res, 200, { url: SB_URL + "/storage/v1" + sj.signedURL });
+      return;
+    }
     const r = await sb("/rest/v1/pdfs?select=*&order=created_at.desc", { headers: serviceHeaders() });
     const text = await r.text();
     if (!r.ok) { json(res, 502, { error: "Supabase 讀取失敗：" + text.slice(0, 200) }); return; }
@@ -122,8 +137,8 @@ async function handleFinalize(req, res) {
   const path = String(body.path || "");
   const title = String(body.title || "").trim();
   if (!safePath(path) || !title) { json(res, 400, { error: "參數不完整。" }); return; }
-  // 確認檔案真的已上傳
-  const head = await fetch(SB_URL + "/storage/v1/object/public/pdfs/" + path, { method: "HEAD" });
+  // 確認檔案真的已上傳（使用 authenticated 端點，兼容私密／公開 bucket）
+  const head = await sb("/storage/v1/object/authenticated/pdfs/" + path, { method: "HEAD", headers: serviceHeaders() });
   if (!head.ok) { json(res, 400, { error: "找不到已上傳的檔案，請重新上傳。" }); return; }
   const row = {
     title: title.slice(0, 120),
@@ -156,7 +171,7 @@ async function handleFinalize(req, res) {
 /* ---------- leaderboard: GET / DELETE ---------- */
 async function handleLeaderboard(req, res) {
   if (req.method === "GET") {
-    const r = await sb("/rest/v1/leaderboard?select=*&order=created_at.desc&limit=1000", {
+    const r = await sb("/rest/v1/leaderboard?select=id,name,score,total,accuracy,time_taken,mode,created_at,exam_style&order=created_at.desc&limit=1000", {
       headers: serviceHeaders()
     });
     const text = await r.text();
@@ -227,7 +242,7 @@ async function handleBankOverridePost(req, res) {
   if (!rows.length) { json(res, 400, { error: "沒有有效的項目。" }); return; }
   // 題目文字曾被修改：先刪走以舊文字（q 或 orig_q）儲存的行（避免新舊兩版同時存在）
   if (staleQ.length) {
-    const list = staleQ.map((q) => "\"" + q + "\"").join(",");
+    const list = staleQ.map((q) => "\"" + q.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + "\"").join(",");
     const filter = "or=" + encodeURIComponent("(q.in.(" + list + "),orig_q.in.(" + list + "))");
     await sb("/rest/v1/question_overrides?bank=eq.guoqing&" + filter, {
       method: "DELETE", headers: serviceHeaders()
@@ -452,7 +467,7 @@ module.exports = async (req, res) => {
     if (!process.env.SUPABASE_SERVICE_KEY) { envError(res, "SUPABASE_SERVICE_KEY"); return; }
     if (!checkAuth(req)) { json(res, 401, { error: "帳號或密碼不正確。" }); return; }
 
-    if (op === "pdfs") { await handlePdfs(req, res); return; }
+    if (op === "pdfs") { await handlePdfs(req, res, url); return; }
     if (op === "sign") { await handleSign(req, res); return; }
     if (op === "finalize") { await handleFinalize(req, res); return; }
     if (op === "leaderboard") { await handleLeaderboard(req, res); return; }

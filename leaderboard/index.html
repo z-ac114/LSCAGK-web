@@ -621,14 +621,16 @@
             </div>
           `;
         }).join("");
-        const controls = maxPage > 1 ? `
+        const controls = maxPage > 0 ? `
           <div class="board-pagination">
             <button type="button" class="page-btn" data-board="${listId}" data-dir="-1" ${page === 0 ? "disabled" : ""}>上一頁</button>
-            <span class="page-indicator">${page + 1} / ${maxPage}</span>
-            <button type="button" class="page-btn" data-board="${listId}" data-dir="1" ${page >= maxPage - 1 ? "disabled" : ""}>下一頁</button>
+            <span class="page-indicator">${page + 1} / ${maxPage + 1}</span>
+            <button type="button" class="page-btn" data-board="${listId}" data-dir="1" ${page >= maxPage ? "disabled" : ""}>下一頁</button>
           </div>` : "";
         list.innerHTML = head + body + controls;
       }
+
+      const BOARD_COLS = "id,name,score,total,accuracy,time_taken,mode,created_at,exam_style";
 
       // infinite mode: all question-bank runs in one list, with the category column
       async function renderInfinite(listId) {
@@ -637,7 +639,7 @@
           return;
         }
         const { data, error } = await supabaseClient.from("leaderboard")
-          .select("*")
+          .select(BOARD_COLS)
           .order('score', { ascending: false })
           .order('accuracy', { ascending: false })
           .limit(500);
@@ -657,7 +659,7 @@
           return;
         }
         const { data, error } = await supabaseClient.from("leaderboard")
-          .select("*")
+          .select(BOARD_COLS)
           .eq("mode", "sprint")
           .order('score', { ascending: false })
           .order('accuracy', { ascending: false })

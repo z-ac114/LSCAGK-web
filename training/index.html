@@ -488,7 +488,8 @@
           fetch("/api/library", { headers: { "x-library-token": token } })
             .then(function (r) {
               if (r.status === 401) return Promise.reject({ auth: true });
-              return r.ok ? r.json() : [];
+              if (!r.ok) return Promise.reject(new Error("載入失敗（" + r.status + "）"));
+              return r.json();
             })
             .then(function (rows) {
               cloudResources = (rows || []).map(function (r) {
@@ -512,6 +513,7 @@
               if (err && err.auth) { setToken(""); showLock(); return; }
               showContent();
               render();
+              grid.innerHTML = '<p style="color:var(--muted);grid-column:1/-1">無法載入資源清單，請稍後再試或重新整理頁面。</p>';
             });
         }
 
@@ -746,7 +748,7 @@
         function cardHtml(item, index) {
           var badgeClass = item.extra ? "res-badge extra" : "res-badge";
           return (
-            '<button type="button" class="res-card reveal" style="--reveal-delay:' + Math.min((index % 6) * 60, 300) + 'ms" data-index="' + index + '" data-extra="' + (item.extra ? "1" : "0") + '" aria-label="開啟「' + esc(item.title) + '">' +
+            '<button type="button" class="res-card reveal" style="--reveal-delay:' + Math.min((index % 6) * 60, 300) + 'ms" data-index="' + index + '" data-extra="' + (item.extra ? "1" : "0") + '" aria-label="開啟「' + esc(item.title) + '」">' +
               '<div class="res-top">' +
                 '<span class="' + badgeClass + '">PDF · ' + esc(item.tag) + "</span>" +
               "</div>" +

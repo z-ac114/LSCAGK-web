@@ -819,7 +819,8 @@
 
           if (btn.dataset.act === "gen") {
             btn.disabled = true; btn.textContent = "分析中…";
-            fetch(SB_URL + "/storage/v1/object/public/pdfs/" + row.storage_path)
+            api("pdfs&sign=" + encodeURIComponent(row.storage_path))
+              .then(function (d) { return fetch(d.url); })
               .then(function (r) { if (!r.ok) throw new Error("無法取得檔案。"); return r.arrayBuffer(); })
               .then(analyzeData)
               .then(function (s) { return buildSuggestions(s); })
@@ -1337,9 +1338,9 @@
             var entry = { key: null, q: String(r.q), origQ: String(r.orig_q || r.q), options: o, c: Number(r.c) || 0,
               line: -1, modified: false, added: false, deleted: false, wasEdited: false, wasDeleted: false, saved: true };
             if (map[k] != null) {
-              // 原地取代：沿用基底題目的 key（否則該題 data-key 變 undefined，
-              // 編輯／刪除按鈕會因 bankByKey 找不到而靜默失效）
+              // 原地取代：沿用基底題目的 key 與 fix 說明（否則編輯／刪除按鈕失效或遺失修訂標記）
               entry.key = bank[map[k]].key || ("q" + (bankKeySeq++));
+              entry.fix = bank[map[k]].fix || null;
               bank[map[k]] = entry;
             } else {
               // 雲端新增題：補發新 key

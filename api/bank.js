@@ -3,7 +3,7 @@
 //   於伺服器端合併 → 去重（fold 相同保留一題；DB 版優先於基底版）→ 回 { rows: [{ q, options, c, multi?, img? }] }
 //   管理後台的每一次改題／刪題／加題都落在 question_overrides，經此端點即時生效；
 //   網站（競賽模擬／多人對戰）只認此端點，不再各自抓檔案＋覆寫層。
-//   快取：邊緣 s-maxage 300＋stale-while-revalidate（改題約 5 分鐘內全站生效）；
+//   快取：邊緣 s-maxage 60＋stale-while-revalidate 300（改題約 1 分鐘內全站生效）；
 //         進程內合併結果快取 60s，Supabase 讀取失敗時退回純基底（可用性優先）。
 "use strict";
 const fs = require("fs");
@@ -129,7 +129,7 @@ async function buildBank() {
 function respond(res, status, obj) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
+  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
   res.end(JSON.stringify(obj));
 }
 

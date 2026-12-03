@@ -4,8 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="stylesheet" href="../styles.css" />
-        <link rel="preconnect" href="https://oajvxavzsomymqunpgxx.supabase.co" />
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preload" as="image" href="/assets/agk-icon.png" />
     <style>html{background:#fafafa}html.dark-mode{background:#181715}</style>
     <script type="speculationrules">
@@ -1140,24 +1138,9 @@
     </div>
     <div class="quiz-toast" id="toast" role="status"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
       (function () {
         "use strict";
-
-        // ---------- Supabase ----------
-        var SUPABASE_URL = "https://oajvxavzsomymqunpgxx.supabase.co";
-        var SUPABASE_ANON_KEY = "sb_publishable_L8QCQotDAIP-Fzm8r5IIWQ_U17i-eFy";
-        var supabaseClient = null;
-        try {
-          if (window.supabase && typeof window.supabase.createClient === "function") {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-          } else {
-            console.warn("Supabase SDK 未載入，成績保存功能不可用，但不影響答題。");
-          }
-        } catch (e) {
-          console.warn("Supabase 初始化失敗，成績保存功能不可用，但不影響答題。", e);
-        }
 
         var $ = function (id) { return document.getElementById(id); };
         var LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
@@ -2169,7 +2152,7 @@
         }
         // 主路徑：單一來源 API——Supabase 覆寫層已於伺服器端合併進基底並去重
         function ensureBank(done) {
-          fetch("/api/bank", { cache: "no-store" })
+          fetch("/api/bank")
             .then(function (r) { if (!r.ok) throw new Error("bank api " + r.status); return r.json(); })
             .then(function (d) {
               var rows = (d && d.rows) || [];
