@@ -409,21 +409,22 @@
       }
       .lb-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 0.5rem; }
       .lb-title { margin: 0; font-size: 0.72rem; letter-spacing: 0.16em; color: var(--on-dark-mute); font-weight: 700; }
+      .lb-rows { display: flex; flex-direction: column; }
       .lb-row {
         display: flex; align-items: center; gap: 0.52rem;
         padding: 0.5rem 0.45rem; border-top: 1px solid var(--hair-dark-soft); font-size: 0.86rem;
-        border-radius: 10px;
+        border-radius: 10px; will-change: transform;
       }
-      .lb-row:first-of-type { border-top: 0; }
+      .lb-row:first-child { border-top: 0; }
       .lb-rank {
         width: 1.4rem; height: 1.4rem; border-radius: 50%; flex-shrink: 0;
         display: inline-flex; align-items: center; justify-content: center;
         font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
         background: var(--hair-dark-soft); color: var(--on-dark-mute);
       }
-      .lb-row:first-of-type .lb-rank { background: rgb(212 37 34 / 22%); color: #ff9c99; box-shadow: inset 0 0 0 1px rgb(212 37 34 / 48%); }
-      .lb-row:nth-of-type(2) .lb-rank { background: rgb(250 249 245 / 12%); color: var(--on-dark); box-shadow: inset 0 0 0 1px var(--hair-dark); }
-      .lb-row:nth-of-type(3) .lb-rank { background: rgb(250 249 245 / 7%); color: var(--on-dark-mute); }
+      .lb-row:first-child .lb-rank { background: rgb(212 37 34 / 22%); color: #ff9c99; box-shadow: inset 0 0 0 1px rgb(212 37 34 / 48%); }
+      .lb-row:nth-child(2) .lb-rank { background: rgb(250 249 245 / 12%); color: var(--on-dark); box-shadow: inset 0 0 0 1px var(--hair-dark); }
+      .lb-row:nth-child(3) .lb-rank { background: rgb(250 249 245 / 7%); color: var(--on-dark-mute); }
       .lb-main { flex: 1; min-width: 0; }
       .lb-name-line { display: flex; align-items: center; gap: 0.32rem; min-width: 0; }
       .lb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-dark); font-weight: 600; }
@@ -435,7 +436,7 @@
       }
       .lb-sub { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.16rem; }
       .lb-mini-bar { flex: 1; height: 3px; border-radius: 9999px; background: rgb(250 249 245 / 9%); overflow: hidden; }
-      .lb-mini-fill { height: 100%; background: rgb(250 249 245 / 45%); border-radius: 9999px; transition: width 240ms ease; }
+      .lb-mini-fill { height: 100%; background: rgb(250 249 245 / 45%); border-radius: 9999px; transition: width 260ms ease; }
       .lb-row.me-row .lb-mini-fill { background: var(--v-red); }
       .lb-q { color: var(--on-dark-mute); font-size: 0.7rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .lb-q.done { color: var(--ok-dark); font-weight: 700; }
@@ -443,15 +444,16 @@
       .lb-pts { color: var(--on-dark); font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.92rem; }
       .lb-combo { color: #ff9c99; font-size: 0.68rem; font-weight: 700; font-variant-numeric: tabular-nums; }
       .lb-row.me-row { background: rgb(212 37 34 / 10%); }
-      .lb-row.rise { animation: lb-rise 1.4s cubic-bezier(0.22, 0.9, 0.36, 1); }
-      .lb-row.drop { animation: lb-drop 1.4s ease; }
-      @keyframes lb-rise { 0% { background: rgb(212 37 34 / 28%); transform: translateY(-2px); } 100% { background: transparent; transform: none; } }
+      .lb-row.rise { animation: lb-rise 1.1s cubic-bezier(0.22, 0.9, 0.36, 1); }
+      .lb-row.drop { animation: lb-drop 1.1s ease; }
+      @keyframes lb-rise { 0% { background: rgb(212 37 34 / 28%); } 100% { background: transparent; } }
       @keyframes lb-drop { 0% { background: rgb(242 135 121 / 14%); } 100% { background: transparent; } }
 
       @media (max-width: 899px) {
         .duel-grid.lb-on { display: flex; flex-direction: column; gap: 0.75rem; }
-        .duel-grid.lb-on > .lb { order: 3; width: 100%; padding: 0.55rem; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0.45rem; scrollbar-width: none; }
-        .lb::-webkit-scrollbar { display: none; }
+        .duel-grid.lb-on > .lb { order: 3; width: 100%; padding: 0.55rem; }
+        .lb-rows { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 0.45rem; scrollbar-width: none; }
+        .lb-rows::-webkit-scrollbar { display: none; }
         .lb-head, .lb-mini-bar { display: none; }
         .lb-row { border-top: 0; padding: 0.36rem 0.6rem; flex: 0 0 auto; background: var(--stage-elev-2); border: 1px solid var(--hair-dark-soft); border-radius: 12px; gap: 0.4rem; }
         .lb-name { max-width: 5.5rem; font-size: 0.78rem; }
@@ -507,7 +509,7 @@
       .standings li {
         display: flex; align-items: center; gap: 0.7rem;
         background: var(--stage-elev); border: 1px solid var(--hair-dark-soft); border-radius: 12px;
-        padding: 0.58rem 0.85rem; font-size: 0.94rem; color: var(--on-dark);
+        padding: 0.58rem 0.85rem; font-size: 0.94rem; color: var(--on-dark); will-change: transform;
       }
       .standings li:first-child { border-color: rgb(212 37 34 / 48%); background: rgb(212 37 34 / 9%); }
       .standings li.me-st { border-color: rgb(212 37 34 / 45%); }
@@ -802,42 +804,112 @@
           var pct = Math.max(0, Math.min(100, (index / Math.max(1, total)) * 100));
           return '<div class="prog" aria-hidden="true"><div class="prog-fill" style="width:' + pct.toFixed(1) + '%"></div></div>';
         }
-        function boardHtml(board, total) {
+        var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        function flipReorder(container, orderedNodes) {
+          if (!container) return;
+          var first = new Map();
+          if (!reducedMotion) {
+            Array.prototype.forEach.call(container.children, function (el) {
+              first.set(el, el.getBoundingClientRect());
+            });
+          }
+          orderedNodes.forEach(function (el) { container.appendChild(el); });
+          if (reducedMotion) return;
+          orderedNodes.forEach(function (el) {
+            var f = first.get(el);
+            if (!f) return;
+            var l = el.getBoundingClientRect();
+            var dx = f.left - l.left;
+            var dy = f.top - l.top;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            el.style.transition = "none";
+            el.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+            void el.offsetWidth;
+            el.style.transition = "transform 340ms cubic-bezier(0.22, 0.9, 0.36, 1)";
+            el.style.transform = "";
+          });
+        }
+        function findByPlayer(container, name) {
+          if (!container) return null;
+          for (var i = 0; i < container.children.length; i++) {
+            if (container.children[i].dataset && container.children[i].dataset.player === name) return container.children[i];
+          }
+          return null;
+        }
+        function createLbRow(b) {
+          var row = document.createElement("div");
+          row.className = "lb-row";
+          row.dataset.player = b.name;
+          row.innerHTML =
+            '<span class="lb-rank"></span>' +
+            '<div class="lb-main">' +
+              '<div class="lb-name-line">' +
+                '<span class="lb-name"></span>' +
+                (b.isBot ? '<span class="ai-tag">AI</span>' : "") +
+              "</div>" +
+              '<div class="lb-sub">' +
+                '<div class="lb-mini-bar"><div class="lb-mini-fill"></div></div>' +
+                '<span class="lb-q"></span>' +
+              "</div>" +
+            "</div>" +
+            '<div class="lb-right"><span class="lb-pts"></span></div>';
+          return row;
+        }
+        function patchLbRows(container, board, total) {
+          if (!container || !board) return;
           var moves = {};
           if (prevRanks) {
-            (board || []).forEach(function (b, i) {
+            board.forEach(function (b, i) {
               var prev = prevRanks[b.name];
-              if (prev != null && prev !== i) moves[b.name] = prev > i ? " rise" : " drop";
+              if (prev != null && prev !== i) moves[b.name] = prev > i ? "rise" : "drop";
             });
           }
           prevRanks = {};
-          (board || []).forEach(function (b, i) { prevRanks[b.name] = i; });
-          return (board || []).map(function (b, i) {
-            var prog = b.done ? "✓ 完成" : "Q" + (b.curQ + 1) + "/" + total;
+          board.forEach(function (b, i) { prevRanks[b.name] = i; });
+
+          var activeSet = new Set(board.map(function (b) { return b.name; }));
+          Array.prototype.slice.call(container.children).forEach(function (el) {
+            if (!el.dataset || !activeSet.has(el.dataset.player)) el.remove();
+          });
+
+          var ordered = board.map(function (b, i) {
+            var row = findByPlayer(container, b.name) || createLbRow(b);
+            row.classList.toggle("me-row", !!b.isMe);
+            row.querySelector(".lb-rank").textContent = String(i + 1);
+            var nameEl = row.querySelector(".lb-name");
+            nameEl.className = "lb-name" + (b.isMe ? " lb-me" : "");
+            nameEl.textContent = b.name + (b.isMe ? "（你）" : "");
             var pct = b.done ? 100 : Math.max(4, Math.round((b.curQ / Math.max(1, total)) * 100));
-            return '<div class="lb-row' + (b.isMe ? " me-row" : "") + (moves[b.name] || "") + '">' +
-              '<span class="lb-rank">' + (i + 1) + "</span>" +
-              '<div class="lb-main">' +
-                '<div class="lb-name-line">' +
-                  '<span class="lb-name' + (b.isMe ? " lb-me" : "") + '">' + esc(b.name) + (b.isMe ? "（你）" : "") + "</span>" +
-                  (b.isBot ? '<span class="ai-tag">AI</span>' : "") +
-                "</div>" +
-                '<div class="lb-sub">' +
-                  '<div class="lb-mini-bar"><div class="lb-mini-fill" style="width:' + pct + '%"></div></div>' +
-                  '<span class="lb-q' + (b.done ? " done" : "") + '">' + prog + "</span>" +
-                "</div>" +
-              "</div>" +
-              '<div class="lb-right">' +
-                '<span class="lb-pts">' + b.score + "</span>" +
-                (b.streak >= 2 ? '<span class="lb-combo">連×' + b.streak + "</span>" : "") +
-              "</div>" +
-            "</div>";
-          }).join("");
+            row.querySelector(".lb-mini-fill").style.width = pct + "%";
+            var qEl = row.querySelector(".lb-q");
+            qEl.className = "lb-q" + (b.done ? " done" : "");
+            qEl.textContent = b.done ? "✓ 完成" : ("Q" + (b.curQ + 1) + "/" + total);
+            var right = row.querySelector(".lb-right");
+            right.querySelector(".lb-pts").textContent = String(b.score);
+            var comboEl = right.querySelector(".lb-combo");
+            if (b.streak >= 2) {
+              if (!comboEl) {
+                comboEl = document.createElement("span");
+                comboEl.className = "lb-combo";
+                right.appendChild(comboEl);
+              }
+              comboEl.textContent = "連×" + b.streak;
+            } else if (comboEl) {
+              comboEl.remove();
+            }
+            if (moves[b.name]) {
+              row.classList.remove("rise", "drop");
+              void row.offsetWidth;
+              row.classList.add(moves[b.name]);
+            }
+            return row;
+          });
+          flipReorder(container, ordered);
         }
-        function lbHtml(board, total) {
+        function lbShellHtml() {
           return '<aside class="lb" aria-label="即時排行榜">' +
             '<div class="lb-head"><p class="lb-title">即時排行</p></div>' +
-            boardHtml(board, total) + "</aside>";
+            '<div class="lb-rows" id="lbRows"></div></aside>';
         }
         function optBtns(options, disabled, picked, correct) {
           var reveal = correct != null && correct >= 0;
@@ -1425,7 +1497,27 @@
           renderJoin();
         }
 
-        /* ---------- 題目舞台 ---------- */
+        /* ---------- 題目舞台（保留右側排行榜 DOM，支援 FLIP 排名動畫） ---------- */
+        function mountStage(stageHtml, board, total, focusSel) {
+          var hasBoard = Boolean(board);
+          var stage = app.querySelector(".stage-col");
+          var hasLb = Boolean(app.querySelector(".lb"));
+          if (stage && hasLb === hasBoard) {
+            stage.innerHTML = stageHtml;
+            if (focusSel) {
+              var fel = stage.querySelector(focusSel);
+              if (fel) { fel.setAttribute("tabindex", "-1"); try { fel.focus({ preventScroll: true }); } catch (e) { fel.focus(); } }
+            }
+          } else {
+            setView(
+              '<div class="duel-grid' + (hasBoard ? " lb-on" : "") + '">' +
+                '<div class="stage-col">' + stageHtml + "</div>" +
+                (hasBoard ? lbShellHtml() : "") +
+              "</div>", focusSel);
+          }
+          if (hasBoard) updateQuestionBoard(board, total);
+        }
+
         function renderQuestion(d, initial) {
           var key = "q:" + d.index;
           if (!initial && key === lastRenderKey) { updateQuestionBoard(d.board, d.total); return; }
@@ -1435,34 +1527,31 @@
           lastBoard = d.board || null;
           if (!d.isAi) setBadge("多人對戰 · " + (mySeed || pin));
 
-          setView(
-            '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
-              "<div>" +
-                '<div class="stage-hud">' +
-                  '<div class="hud-left">' +
-                    '<span class="q-pill">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
-                    '<span class="score-pill">總分 <strong>' + (d.me ? d.me.score : 0) + "</strong></span>" +
-                    (d.me ? streakChip(d.me.streak) : "") +
-                  "</div>" +
-                  '<button type="button" class="leave" id="quitMatchBtn">退出</button>' +
-                "</div>" +
-                progHtml(d.total, d.index) +
-                '<div class="q-card">' +
-                  '<div class="q-timer-row">' +
-                    '<div class="timer-track" aria-hidden="true"><div class="timer-fill" id="timerFill"></div></div>' +
-                    '<span class="pot-pts" id="potPts">1000 分</span>' +
-                    '<span class="t-num" id="tNum"></span>' +
-                  "</div>" +
-                  '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
-                  '<div class="answers" id="optList">' + optBtns(d.options, false, -1, -1) + "</div>" +
-                  '<div class="q-foot">' +
-                    '<span id="qHint"><span id="tElapsed">已用 0.0 秒</span> · 最後一刻 400 分</span>' +
-                    '<span class="kbd-hint">快捷鍵 A S D F / 1–4</span>' +
-                  "</div>" +
-                "</div>" +
+          var stageHtml =
+            '<div class="stage-hud">' +
+              '<div class="hud-left">' +
+                '<span class="q-pill">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
+                '<span class="score-pill">總分 <strong>' + (d.me ? d.me.score : 0) + "</strong></span>" +
+                (d.me ? streakChip(d.me.streak) : "") +
               "</div>" +
-              (d.board ? lbHtml(d.board, d.total) : "") +
-            "</div>", "[data-view-focus]");
+              '<button type="button" class="leave" id="quitMatchBtn">退出</button>' +
+            "</div>" +
+            progHtml(d.total, d.index) +
+            '<div class="q-card">' +
+              '<div class="q-timer-row">' +
+                '<div class="timer-track" aria-hidden="true"><div class="timer-fill" id="timerFill"></div></div>' +
+                '<span class="pot-pts" id="potPts">1000 分</span>' +
+                '<span class="t-num" id="tNum"></span>' +
+              "</div>" +
+              '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
+              '<div class="answers" id="optList">' + optBtns(d.options, false, -1, -1) + "</div>" +
+              '<div class="q-foot">' +
+                '<span id="qHint"><span id="tElapsed">已用 0.0 秒</span> · 最後一刻 400 分</span>' +
+                '<span class="kbd-hint">快捷鍵 A S D F / 1–4</span>' +
+              "</div>" +
+            "</div>";
+
+          mountStage(stageHtml, d.board, d.total, "[data-view-focus]");
 
           document.getElementById("quitMatchBtn").addEventListener("click", function () {
             if (window.confirm("確定退出目前對戰？")) leaveMatch();
@@ -1474,10 +1563,8 @@
 
         function updateQuestionBoard(board, total) {
           lastBoard = board || lastBoard;
-          var lb = app.querySelector(".lb");
-          if (lb && board) {
-            lb.innerHTML = '<div class="lb-head"><p class="lb-title">即時排行</p></div>' + boardHtml(board, total);
-          }
+          var rowsWrap = document.getElementById("lbRows");
+          if (rowsWrap && board) patchLbRows(rowsWrap, board, total);
         }
 
         function bindOptions(d) {
@@ -1546,26 +1633,23 @@
             : (d.timeout ? '<span class="vchip bad">✗ 時間到</span>' : '<span class="vchip bad">✗ 答錯</span>');
           var wait = Math.max(80, Date.parse(d.feedbackEndsAt) - nowMs());
 
-          setView(
-            '<div class="duel-grid' + (d.board ? " lb-on" : "") + '">' +
-              "<div>" +
-                '<div class="stage-hud">' +
-                  '<div class="hud-left">' +
-                    '<span class="q-pill">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
-                    '<span class="score-pill">總分 <strong>' + (d.me ? d.me.score : 0) + "</strong></span>" +
-                    (d.me ? streakChip(d.me.streak) : "") +
-                  "</div>" +
-                  '<button type="button" class="leave" id="quitMatchBtn">退出</button>' +
-                "</div>" +
-                progHtml(d.total, d.index + 1) +
-                '<div class="q-card">' +
-                  '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
-                  '<div class="verdict-row">' + chip + '<div class="fb-track" aria-hidden="true"><div class="fb-fill" style="--fb-ms:' + wait + 'ms"></div></div></div>' +
-                  '<div class="answers">' + opts + "</div>" +
-                "</div>" +
+          var stageHtml =
+            '<div class="stage-hud">' +
+              '<div class="hud-left">' +
+                '<span class="q-pill">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
+                '<span class="score-pill">總分 <strong>' + (d.me ? d.me.score : 0) + "</strong></span>" +
+                (d.me ? streakChip(d.me.streak) : "") +
               "</div>" +
-              (d.board ? lbHtml(d.board, d.total) : "") +
-            "</div>");
+              '<button type="button" class="leave" id="quitMatchBtn">退出</button>' +
+            "</div>" +
+            progHtml(d.total, d.index + 1) +
+            '<div class="q-card">' +
+              '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
+              '<div class="verdict-row">' + chip + '<div class="fb-track" aria-hidden="true"><div class="fb-fill" style="--fb-ms:' + wait + 'ms"></div></div></div>' +
+              '<div class="answers">' + opts + "</div>" +
+            "</div>";
+
+          mountStage(stageHtml, d.board, d.total, null);
 
           document.getElementById("quitMatchBtn").addEventListener("click", function () {
             if (window.confirm("確定退出目前對戰？")) leaveMatch();
@@ -1616,7 +1700,7 @@
 
         function standingsHtml(standings) {
           return (standings || []).map(function (s, i) {
-            return '<li class="' + (s.isMe ? "me-st" : "") + '">' +
+            return '<li data-player="' + esc(s.name) + '" class="' + (s.isMe ? "me-st" : "") + '">' +
               '<span class="st-rank">' + (i + 1) + "</span>" +
               '<span class="lb-name' + (s.isMe ? " lb-me" : "") + '">' + esc(s.name) + (s.isMe ? "（你）" : "") + "</span>" +
               (s.isBot ? '<span class="ai-tag">AI</span>' : "") +
@@ -1624,27 +1708,85 @@
           }).join("");
         }
 
-        function buildReviewHtml(review) {
-          var filtered = (review || []).map(function (r, i) { return { r: r, idx: i }; }).filter(function (entry) {
+        function patchPodiumInPlace(pod, standings) {
+          if (!pod || !standings || standings.length < 2) return;
+          var slots = [];
+          if (standings[1]) slots.push({ p: standings[1], cls: "p2", rank: 2 });
+          if (standings[0]) slots.push({ p: standings[0], cls: "p1", rank: 1 });
+          if (standings[2]) slots.push({ p: standings[2], cls: "p3", rank: 3 });
+          var existing = pod.querySelectorAll(".pod");
+          if (existing.length !== slots.length) {
+            pod.innerHTML = podiumHtml(standings);
+            return;
+          }
+          slots.forEach(function (s, idx) {
+            var el = existing[idx];
+            el.className = "pod " + s.cls + (s.p.isMe ? " me" : "");
+            el.querySelector(".p-ava").textContent = String(s.p.name).trim().charAt(0) || "?";
+            el.querySelector(".p-name").textContent = s.p.name + (s.p.isMe ? "（你）" : "");
+            el.querySelector(".p-score").textContent = s.p.score + " 分";
+          });
+        }
+
+        function patchStandingsInPlace(ul, standings) {
+          if (!ul || !standings) return;
+          var ordered = standings.map(function (s, i) {
+            var li = findByPlayer(ul, s.name);
+            if (!li) {
+              ul.innerHTML = standingsHtml(standings);
+              return null;
+            }
+            li.classList.toggle("me-st", !!s.isMe);
+            li.querySelector(".st-rank").textContent = String(i + 1);
+            li.querySelector(".st-score").textContent = s.score + " 分";
+            return li;
+          });
+          if (ordered.every(Boolean)) flipReorder(ul, ordered);
+        }
+
+        function reviewPicksHtml(r) {
+          return (r.picks || []).map(function (p) {
+            return '<span class="' + (p.correct ? "pk-ok" : "pk-no") + '">' + esc(p.name) + "：" +
+              (p.option == null ? "未答" : esc((r.options || [])[p.option] || "")) + " +" + p.points + "</span>";
+          }).join("");
+        }
+
+        function filteredReviewEntries(review) {
+          return (review || []).map(function (r, i) { return { r: r, idx: i }; }).filter(function (entry) {
             if (reviewFilter === "all") return true;
             var mine = (entry.r.picks || []).find(function (p) { return p.isMe; });
             if (!mine) return true;
             return reviewFilter === "ok" ? mine.correct : !mine.correct;
           });
+        }
+
+        function buildReviewHtml(review) {
+          var filtered = filteredReviewEntries(review);
           if (!filtered.length) return '<div class="review-item"><p class="rq" style="text-align:center;color:var(--on-dark-mute);margin:0.4rem 0;">此篩選條件下沒有題目</p></div>';
           return filtered.map(function (entry) {
             var r = entry.r;
             var chips = (r.options || []).map(function (o, oi) {
               return "<span>" + LETTERS[oi] + ". " + esc(o) + (r.correct === oi ? " ✓" : "") + "</span>";
             }).join(" · ");
-            var meta = (r.picks || []).map(function (p) {
-              return '<span class="' + (p.correct ? "pk-ok" : "pk-no") + '">' + esc(p.name) + "：" +
-                (p.option == null ? "未答" : esc((r.options || [])[p.option] || "")) + " +" + p.points + "</span>";
-            }).join("");
-            return '<div class="review-item"><p class="rq">' + (entry.idx + 1) + ". " + esc(r.q) + "</p>" +
+            return '<div class="review-item" data-qidx="' + entry.idx + '"><p class="rq">' + (entry.idx + 1) + ". " + esc(r.q) + "</p>" +
               '<p class="rmeta"><span>' + chips + "</span></p>" +
-              '<p class="rmeta">' + meta + "</p></div>";
+              '<p class="rmeta picks-meta">' + reviewPicksHtml(r) + "</p></div>";
           }).join("");
+        }
+
+        function patchReviewInPlace(revList, review) {
+          if (!revList || !review) return;
+          var filtered = filteredReviewEntries(review);
+          var items = revList.querySelectorAll(".review-item[data-qidx]");
+          if (items.length !== filtered.length) {
+            revList.innerHTML = buildReviewHtml(review);
+            return;
+          }
+          filtered.forEach(function (entry, i) {
+            var meta = items[i].querySelector(".picks-meta");
+            var html = reviewPicksHtml(entry.r);
+            if (meta && meta.innerHTML !== html) meta.innerHTML = html;
+          });
         }
 
         function myStatsFromReview(d) {
@@ -1673,28 +1815,32 @@
         }
 
         var lastFinishedData = null;
+        var lastFinState = { banner: "", podSig: "", standSig: "", revSig: "" };
+        function finBannerInfo(d) {
+          if (d.gameEnded) {
+            return {
+              text: { win: "你勝出了！", lose: "惜敗一場", tie: "平分秋色" }[d.result] || "對戰結束",
+              cls: { win: "win", lose: "lose", tie: "tie" }[d.result] || "tie"
+            };
+          }
+          return { text: "你已完成作答！", cls: "win" };
+        }
         function renderFinished(d, initial) {
           stopTimerLoop();
           stopFeedbackTimers();
           lastFinishedData = d;
           if (!d.isAi && d.gameEnded) stopPolling();
-          var key = "fin:" + (d.gameEnded ? 1 : 0) + ":" + (d.isAi ? "ai" : "net");
+          var key = "fin:" + (d.isAi ? "ai" : "net");
           if (key === lastRenderKey && !initial) { updateFinLive(d); return; }
           lastRenderKey = key;
-          if (initial) reviewFilter = "all";
+          reviewFilter = "all";
+          lastFinState = { banner: "", podSig: "", standSig: "", revSig: "" };
 
           if (!d.isAi) {
             [K_PIN, K_ID, K_SEED].forEach(function (k) { sSet(k, ""); });
           }
 
-          var banner, cls;
-          if (d.gameEnded) {
-            banner = { win: "你勝出了！", lose: "惜敗一場", tie: "平分秋色" }[d.result] || "對戰結束";
-            cls = { win: "win", lose: "lose", tie: "tie" }[d.result] || "tie";
-          } else {
-            banner = "你已完成作答！";
-            cls = "win";
-          }
+          var bInfo = finBannerInfo(d);
           var stats = myStatsFromReview(d);
           var waitAiHtml = d.isAi && !d.gameEnded
             ? '<div class="wait-ai-bar" id="waitAiBar"><span>AI 對手仍在作答剩餘題目…</span><button type="button" class="btn sm primary" id="ffAiBtn">快轉看最終結果</button></div>'
@@ -1703,7 +1849,7 @@
           setView(
             '<div class="fin-wrap">' +
               '<p class="lobby-kicker">' + (d.isAi ? "AI 對戰結算" : "對戰結算") + "</p>" +
-              '<p class="winner-banner ' + cls + '">' + banner + "</p>" +
+              '<p class="winner-banner ' + bInfo.cls + '" id="finBanner">' + bInfo.text + "</p>" +
               '<p class="fin-sub" id="finSub"></p>' +
               waitAiHtml +
               '<div id="finPodium">' + podiumHtml(d.standings) + "</div>" +
@@ -1717,9 +1863,9 @@
               '<div class="rev-head">' +
                 '<p class="rev-title">逐題回顧</p>' +
                 '<div class="rev-filters" id="revFilters">' +
-                  '<button type="button" class="rev-fbtn' + (reviewFilter === "all" ? " active" : "") + '" data-rf="all">全部</button>' +
-                  '<button type="button" class="rev-fbtn' + (reviewFilter === "wrong" ? " active" : "") + '" data-rf="wrong">答錯／未答</button>' +
-                  '<button type="button" class="rev-fbtn' + (reviewFilter === "ok" ? " active" : "") + '" data-rf="ok">答對</button>' +
+                  '<button type="button" class="rev-fbtn active" data-rf="all">全部</button>' +
+                  '<button type="button" class="rev-fbtn" data-rf="wrong">答錯／未答</button>' +
+                  '<button type="button" class="rev-fbtn" data-rf="ok">答對</button>' +
                 "</div>" +
               "</div>" +
               '<div id="finReviewList">' + buildReviewHtml(d.review) + "</div>" +
@@ -1732,6 +1878,12 @@
               "</div>" +
             "</div>", d.isAi ? "#rematchBtn" : "#againBtn");
 
+          lastFinState.banner = bInfo.text + ":" + bInfo.cls;
+          lastFinState.podSig = (d.standings || []).slice(0, 3).map(function (s) { return s.name + ":" + s.score; }).join("|");
+          lastFinState.standSig = (d.standings || []).map(function (s) { return s.name + ":" + s.score; }).join("|");
+          lastFinState.revSig = (d.review || []).map(function (r) {
+            return (r.picks || []).map(function (p) { return p.option + ":" + p.points; }).join(",");
+          }).join("|");
           updateFinLive(d);
 
           var ff = document.getElementById("ffAiBtn");
@@ -1760,17 +1912,47 @@
             pin = playerId = mySeed = ""; lastRenderKey = "";
             renderJoin();
           });
-          if (initial) announce(banner, true);
+          if (initial) announce(bInfo.text, true);
         }
 
         function updateFinLive(d) {
           lastFinishedData = d;
-          var pod = document.getElementById("finPodium");
-          if (pod && d.standings) pod.innerHTML = podiumHtml(d.standings);
-          var ul = document.getElementById("finStandings");
-          if (ul && d.standings) ul.innerHTML = standingsHtml(d.standings);
-          var revList = document.getElementById("finReviewList");
-          if (revList && d.review) revList.innerHTML = buildReviewHtml(d.review);
+          var bInfo = finBannerInfo(d);
+          var bannerSig = bInfo.text + ":" + bInfo.cls;
+          var bannerEl = document.getElementById("finBanner");
+          if (bannerEl && bannerSig !== lastFinState.banner) {
+            lastFinState.banner = bannerSig;
+            bannerEl.className = "winner-banner " + bInfo.cls;
+            bannerEl.textContent = bInfo.text;
+            announce(bInfo.text, true);
+          }
+
+          var waitBar = document.getElementById("waitAiBar");
+          if (waitBar && d.gameEnded) waitBar.remove();
+
+          if (d.standings) {
+            var podSig = d.standings.slice(0, 3).map(function (s) { return s.name + ":" + s.score; }).join("|");
+            if (podSig !== lastFinState.podSig) {
+              lastFinState.podSig = podSig;
+              patchPodiumInPlace(document.getElementById("finPodium"), d.standings);
+            }
+            var standSig = d.standings.map(function (s) { return s.name + ":" + s.score; }).join("|");
+            if (standSig !== lastFinState.standSig) {
+              lastFinState.standSig = standSig;
+              patchStandingsInPlace(document.getElementById("finStandings"), d.standings);
+            }
+          }
+
+          if (d.review) {
+            var revSig = d.review.map(function (r) {
+              return (r.picks || []).map(function (p) { return p.option + ":" + p.points; }).join(",");
+            }).join("|");
+            if (revSig !== lastFinState.revSig) {
+              lastFinState.revSig = revSig;
+              patchReviewInPlace(document.getElementById("finReviewList"), d.review);
+            }
+          }
+
           var sub = document.getElementById("finSub");
           if (!sub) return;
           var myScore = d.me ? d.me.score : 0;
