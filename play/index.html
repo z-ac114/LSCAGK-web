@@ -1129,11 +1129,6 @@
           answeredIndex = -1;
           chosen = -1;
           var startAt = Date.now() + 350;
-          var bots = AI_BOT_NAMES.slice(0, botCount).map(function (bn, bi) {
-            var b = { id: "bot-" + bi, name: bn, isBot: true, score: 0, streak: 0, maxStreak: 0, answers: [] };
-            scheduleBotTurn(b, 0, startAt);
-            return b;
-          });
           aiMatch = {
             diff: diff,
             spq: spq,
@@ -1148,8 +1143,13 @@
               feedbackEndsAt: 0,
               answers: []
             },
-            bots: bots
+            bots: []
           };
+          aiMatch.bots = AI_BOT_NAMES.slice(0, botCount).map(function (bn, bi) {
+            var b = { id: "bot-" + bi, name: bn, isBot: true, score: 0, streak: 0, maxStreak: 0, answers: [] };
+            scheduleBotTurn(b, 0, startAt);
+            return b;
+          });
           setBadge("AI 對戰 · " + AI_PROFILES[diff].label);
           renderAiQuestion(true);
           aiTickId = window.setInterval(tickAiMatch, 100);
@@ -1236,7 +1236,7 @@
           }
 
           if (anyChange) {
-            if (me.phase === "question") updateQuestionBoard(aiBoard(), m.questions.length);
+            if (me.phase === "question" || me.phase === "feedback") updateQuestionBoard(aiBoard(), m.questions.length);
             else if (me.phase === "done") renderAiFinished(false);
           }
           if (me.phase === "done" && m.bots.every(function (b) { return b.phase === "done"; })) {

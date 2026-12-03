@@ -251,29 +251,58 @@
       .dark-mode .badge.live { background: rgb(123 211 154 / 14%); color: #7bd39a; }
       .badge.ended { background: var(--hairline-soft); color: var(--muted); }
 
-      /* ---- 對戰記錄（多人對戰） ---- */
-      .duel-row { display: flex; flex-direction: column; gap: 0.55rem; }
-      .duel-row-head { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+      /* ---- 對戰記錄（整體統計總覽） ---- */
+      .duel-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1rem; }
+      @media (max-width: 720px) { .duel-kpis { grid-template-columns: repeat(2, 1fr); } }
+      .duel-kpi {
+        background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius);
+        padding: 0.85rem 1rem;
+      }
+      .duel-kpi-label { display: block; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); }
+      .duel-kpi-val { display: block; margin-top: 0.25rem; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+      .duel-kpi-sub { display: block; margin-top: 0.15rem; font-size: 0.76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .duel-kpi.accent .duel-kpi-val { color: var(--red); }
+
+      .duel-row { display: flex; flex-direction: column; gap: 0.6rem; }
+      .duel-row-head { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
       .duel-row-head .spacer { flex: 1; }
-      .duel-pin { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 600; letter-spacing: 0.08em; color: var(--ink); font-variant-numeric: tabular-nums; }
+      .duel-pin { font-family: var(--font-serif); font-size: 1.22rem; font-weight: 600; letter-spacing: 0.08em; color: var(--ink); font-variant-numeric: tabular-nums; }
       .duel-meta { font-size: 0.82rem; color: var(--muted); }
       .duel-date { margin-left: auto; font-size: 0.78rem; color: var(--muted-soft, var(--muted)); font-variant-numeric: tabular-nums; }
-      .duel-row-players { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.88rem; color: var(--ink); }
-      .duel-player b { margin-left: 0.3rem; font-variant-numeric: tabular-nums; }
+      .duel-row-players { display: flex; flex-wrap: wrap; gap: 0.4rem 0.65rem; font-size: 0.86rem; color: var(--ink); }
+      .duel-player {
+        display: inline-flex; align-items: center; gap: 0.42rem;
+        padding: 0.25rem 0.62rem 0.25rem 0.35rem; border-radius: 9999px;
+        border: 1px solid var(--hairline); background: var(--cream, #faf9f5);
+      }
+      .dark-mode .duel-player { background: rgb(255 255 255 / 4%); }
+      .duel-player.top1 { border-color: rgb(212 37 34 / 45%); }
+      .duel-player b { font-variant-numeric: tabular-nums; }
+      .duel-row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
       .duel-detail { align-self: flex-start; }
-      .duel-report-card { display: flex; flex-direction: column; gap: 0.9rem; }
-      .duel-standings { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.92rem; }
-      .duel-standings li { display: flex; align-items: center; gap: 0.6rem; border: 1px solid var(--hairline); border-radius: 10px; padding: 0.5rem 0.8rem; }
+
+      .duel-report-card { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.1rem; border-color: rgb(212 37 34 / 35%); }
+      .duel-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem; }
+      @media (max-width: 720px) { .duel-stat-grid { grid-template-columns: repeat(2, 1fr); } }
+      .duel-stat {
+        padding: 0.75rem 0.9rem; border-radius: 10px;
+        border: 1px solid var(--hairline); background: var(--cream, #faf9f5);
+      }
+      .dark-mode .duel-stat { background: rgb(255 255 255 / 3%); }
+      .duel-stat span { display: block; font-size: 0.74rem; color: var(--muted); }
+      .duel-stat strong { display: block; margin-top: 0.2rem; font-size: 1.25rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+      .duel-stat small { display: block; margin-top: 0.1rem; font-size: 0.74rem; color: var(--muted); }
+
       .dst-rank { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--hairline-soft); color: var(--muted); font-size: 0.78rem; font-weight: 700; flex-shrink: 0; }
-      .duel-standings li:first-child .dst-rank { background: #efe4c8; color: #7a5c14; }
-      .dst-score { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
-      .duel-sec-title { margin: 0.4rem 0 0; font-size: 0.95rem; font-weight: 700; color: var(--ink); }
-      .duel-q { border: 1px solid var(--hairline); border-radius: 10px; padding: 0.7rem 0.95rem; margin-top: 0.6rem; }
-      .duel-q-t { margin: 0; font-weight: 600; font-size: 0.9rem; color: var(--ink); }
-      .duel-q-opts { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; }
-      .duel-q-picks { margin: 0.35rem 0 0; font-size: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+      .duel-player.top1 .dst-rank, .duel-top-rank { background: rgb(212 37 34 / 16%); color: var(--red); }
+      .dark-mode .duel-player.top1 .dst-rank, .dark-mode .duel-top-rank { background: rgb(224 82 74 / 20%); color: #f28779; }
+
+      .duel-acc-wrap { display: inline-flex; align-items: center; gap: 0.5rem; justify-content: flex-end; }
+      .duel-acc-bar { width: 56px; height: 6px; border-radius: 9999px; background: var(--hairline); overflow: hidden; display: inline-block; }
+      .duel-acc-bar i { display: block; height: 100%; background: var(--red); border-radius: 9999px; }
       .pk-ok { color: #1b7f3b; font-weight: 600; }
       .pk-no { color: #b3261e; }
+      .pk-un { color: var(--muted); }
       .dark-mode .pk-ok { color: #7bd39a; }
       .dark-mode .pk-no { color: #f28779; }
       /* ---- 題庫 ---- */
@@ -469,13 +498,21 @@
 
             <!-- ======== 對戰記錄 ======== -->
             <section id="tab-duels" role="tabpanel" aria-labelledby="tabBtn-duels" class="hidden">
-              <div class="board-tools reveal">
-                <span class="board-mode">多人對戰</span>
+              <div class="duel-kpis reveal" id="duelsSummary"></div>
+              <div class="board-tools reveal" style="--reveal-delay: 40ms;">
+                <select id="duelsStatus" aria-label="對戰狀態篩選">
+                  <option value="all">全部狀態</option>
+                  <option value="ended">已結束</option>
+                  <option value="question">進行中</option>
+                  <option value="lobby">等待中</option>
+                </select>
+                <input type="text" id="duelsSearch" placeholder="搜尋對戰碼或玩家…" aria-label="搜尋對戰碼或玩家" />
                 <span class="spacer"></span>
+                <span class="admin-sub" id="duelsCount" style="margin: 0;"></span>
                 <button type="button" class="btn sm" id="duelsRefresh">重新載入</button>
               </div>
-              <div class="list reveal" id="duelsList" style="--reveal-delay: 60ms;"><div class="empty">載入中…</div></div>
               <div id="duelReport"></div>
+              <div class="list reveal" id="duelsList" style="--reveal-delay: 60ms;"><div class="empty">載入中…</div></div>
             </section>
 
             <!-- ======== 題庫 ======== -->
@@ -1136,30 +1173,90 @@
             .finally(function () { updateDeleteBtn(); });
         });
 
-        /* ===================== 對戰記錄（多人對戰） ===================== */
+        /* ===================== 對戰記錄（整體統計總覽） ===================== */
         var duelsLoaded = false;
+        var duelsRows = [];
         var DUEL_STATUS = { lobby: "等待中", question: "進行中", reveal: "進行中", ended: "已結束" };
-        var DUEL_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
         function loadDuels() {
           $("duelsList").innerHTML = '<div class="empty">載入中…</div>';
           $("duelReport").innerHTML = "";
           api("duel-games").then(function (d) {
             duelsLoaded = true;
-            renderDuels(d.rows || []);
+            duelsRows = d.rows || [];
+            renderDuelsSummary();
+            renderDuels();
           }).catch(function (err) {
+            $("duelsSummary").innerHTML = "";
             $("duelsList").innerHTML = '<div class="empty">' + esc(err.message) + "</div>";
           });
         }
 
-        function renderDuels(rows) {
+        function renderDuelsSummary() {
+          var box = $("duelsSummary");
+          if (!box) return;
+          if (!duelsRows.length) { box.innerHTML = ""; return; }
+          var total = duelsRows.length;
+          var ended = duelsRows.filter(function (r) { return r.status === "ended"; }).length;
+          var live = total - ended;
+          var participations = 0;
+          var bestScore = -1, bestName = "—", bestPin = "";
+          var wins = {};
+          duelsRows.forEach(function (r) {
+            var ps = r.players || [];
+            participations += ps.length;
+            ps.forEach(function (p) {
+              if ((p.score || 0) > bestScore) {
+                bestScore = p.score || 0;
+                bestName = p.name || "—";
+                bestPin = r.pin;
+              }
+            });
+            if (r.status === "ended" && ps.length) {
+              var top = ps[0].score || 0;
+              ps.forEach(function (p) {
+                if ((p.score || 0) === top && top > 0) wins[p.name] = (wins[p.name] || 0) + 1;
+              });
+            }
+          });
+          var topWinner = "—", topWins = 0;
+          Object.keys(wins).forEach(function (name) {
+            if (wins[name] > topWins) { topWins = wins[name]; topWinner = name; }
+          });
+          var avgPlayers = total ? (participations / total).toFixed(1) : "0";
+          box.innerHTML =
+            '<div class="duel-kpi accent"><span class="duel-kpi-label">總對戰場數</span><span class="duel-kpi-val">' + total + '</span><span class="duel-kpi-sub">已結束 ' + ended + (live ? " · 進行／等待 " + live : "") + "</span></div>" +
+            '<div class="duel-kpi"><span class="duel-kpi-label">總參賽人次</span><span class="duel-kpi-val">' + participations + '</span><span class="duel-kpi-sub">平均每場 ' + avgPlayers + " 人</span></div>" +
+            '<div class="duel-kpi"><span class="duel-kpi-label">最高單場得分</span><span class="duel-kpi-val">' + (bestScore >= 0 ? bestScore : "—") + '</span><span class="duel-kpi-sub">' + (bestScore >= 0 ? esc(bestName) + "（#" + esc(String(bestPin)) + "）" : "暫無資料") + "</span></div>" +
+            '<div class="duel-kpi"><span class="duel-kpi-label">勝場王</span><span class="duel-kpi-val">' + (topWins ? topWins + " 勝" : "—") + '</span><span class="duel-kpi-sub">' + (topWins ? esc(topWinner) : "尚無完結場次") + "</span></div>";
+        }
+
+        function duelsFiltered() {
+          var status = $("duelsStatus") ? $("duelsStatus").value : "all";
+          var q = $("duelsSearch") ? $("duelsSearch").value.trim().toLowerCase() : "";
+          return duelsRows.filter(function (r) {
+            if (status !== "all" && r.status !== status) return false;
+            if (q) {
+              var pinHit = String(r.pin || "").indexOf(q) >= 0;
+              var nameHit = (r.players || []).some(function (p) { return String(p.name || "").toLowerCase().indexOf(q) >= 0; });
+              if (!pinHit && !nameHit) return false;
+            }
+            return true;
+          });
+        }
+
+        function renderDuels() {
+          var rows = duelsFiltered();
+          if ($("duelsCount")) {
+            $("duelsCount").textContent = duelsRows.length ? ("顯示 " + rows.length + " / " + duelsRows.length + " 場") : "";
+          }
           if (!rows.length) {
-            $("duelsList").innerHTML = '<div class="empty">還沒有任何對戰記錄。</div>';
+            $("duelsList").innerHTML = '<div class="empty">' + (duelsRows.length ? "沒有符合篩選條件的對戰記錄。" : "還沒有任何對戰記錄。") + "</div>";
             return;
           }
           $("duelsList").innerHTML = rows.map(function (r) {
             var players = (r.players || []).map(function (p, i) {
-              return '<span class="duel-player"><span class="dst-rank">' + (i + 1) + "</span>" + esc(p.name) + '<b>' + p.score + "</b></span>";
+              return '<span class="duel-player' + (i === 0 ? " top1" : "") + '"><span class="dst-rank">' + (i + 1) + "</span>" + esc(p.name) + "<b>" + p.score + "</b></span>";
             }).join("") || '<span class="duel-player">（無玩家）</span>';
             return '<div class="card duel-row">' +
               '<div class="duel-row-head">' +
@@ -1170,8 +1267,8 @@
               "</div>" +
               '<div class="duel-row-players">' + players + "</div>" +
               '<div class="duel-row-actions">' +
-                '<button type="button" class="btn sm duel-detail" data-pin="' + esc(String(r.pin)) + '">查看詳情</button>' +
-                '<button type="button" class="btn sm" data-del-duel="' + esc(String(r.pin)) + '">刪除記錄</button>' +
+                '<button type="button" class="btn sm duel-detail" data-pin="' + esc(String(r.pin)) + '">查看整體統計</button>' +
+                '<button type="button" class="btn sm danger" data-del-duel="' + esc(String(r.pin)) + '">刪除記錄</button>' +
               "</div>" +
             "</div>";
           }).join("");
@@ -1183,7 +1280,7 @@
               var pin = btn.dataset.delDuel;
               if (!window.confirm("確定刪除對戰 " + pin + "？\n玩家與所有作答紀錄將一併刪除，無法復原。")) return;
               btn.disabled = true;
-              api("duel-delete", "POST", { pin: pin }).then(function (d) {
+              api("duel-delete", "POST", { pin: pin }).then(function () {
                 if ($("duelReport").textContent.indexOf(pin) >= 0) { $("duelReport").innerHTML = ""; }
                 loadDuels();
               }).catch(function (err) {
@@ -1194,25 +1291,72 @@
           });
         }
 
+        function computeDuelStats(d) {
+          var review = d.review || [];
+          var totalQ = review.length || d.count || 0;
+          var players = (d.players || []).map(function (p) {
+            return { name: p.name, score: p.score || 0, correct: 0, wrong: 0, unanswered: 0, maxStreak: 0, curStreak: 0 };
+          });
+          var byName = {};
+          players.forEach(function (p) { byName[p.name] = p; });
+
+          review.forEach(function (r) {
+            (r.picks || []).forEach(function (pk) {
+              var st = byName[pk.name];
+              if (!st) return;
+              if (pk.correct) {
+                st.correct++;
+                st.curStreak++;
+                if (st.curStreak > st.maxStreak) st.maxStreak = st.curStreak;
+              } else {
+                st.curStreak = 0;
+                if (pk.option == null) st.unanswered++;
+                else st.wrong++;
+              }
+            });
+          });
+
+          var totalSlots = totalQ * players.length;
+          var totalCorrect = 0, totalAnswered = 0, totalScore = 0, bestStreak = 0;
+          players.forEach(function (p) {
+            totalCorrect += p.correct;
+            totalAnswered += (p.correct + p.wrong);
+            totalScore += p.score;
+            if (p.maxStreak > bestStreak) bestStreak = p.maxStreak;
+            p.acc = totalQ ? Math.round((p.correct / totalQ) * 100) : 0;
+            p.avgPts = totalQ ? Math.round(p.score / totalQ) : 0;
+          });
+          return {
+            totalQ: totalQ,
+            players: players,
+            overallAcc: totalSlots ? Math.round((totalCorrect / totalSlots) * 100) : 0,
+            totalCorrect: totalCorrect,
+            totalSlots: totalSlots,
+            answeredRate: totalSlots ? Math.round((totalAnswered / totalSlots) * 100) : 0,
+            totalAnswered: totalAnswered,
+            avgScore: players.length ? Math.round(totalScore / players.length) : 0,
+            topPlayer: players[0] || null,
+            bestStreak: bestStreak
+          };
+        }
+
         function loadDuelReport(pin) {
           var box = $("duelReport");
-          box.innerHTML = '<div class="card"><div class="empty">載入中…</div></div>';
+          box.innerHTML = '<div class="card duel-report-card"><div class="empty">計算統計中…</div></div>';
           api("duel-report&pin=" + encodeURIComponent(pin)).then(function (d) {
-            var players = (d.players || []).map(function (p, i) {
-              return "<li><span class=\"dst-rank\">" + (i + 1) + "</span>" + esc(p.name) + "<span class=\"dst-score\">" + p.score + " 分</span></li>";
+            var st = computeDuelStats(d);
+            var rowsHtml = st.players.map(function (p, i) {
+              return "<tr>" +
+                '<td><span class="dst-rank' + (i === 0 ? " duel-top-rank" : "") + '">' + (i + 1) + "</span></td>" +
+                '<td class="name">' + esc(p.name) + "</td>" +
+                '<td class="num"><b>' + p.score + "</b></td>" +
+                '<td class="num"><span class="duel-acc-wrap"><span class="duel-acc-bar"><i style="width:' + p.acc + '%"></i></span><span>' + p.acc + "%</span></span></td>" +
+                '<td class="num"><span class="pk-ok">' + p.correct + '</span> / <span class="pk-no">' + p.wrong + '</span> / <span class="pk-un">' + p.unanswered + "</span></td>" +
+                '<td class="num">×' + p.maxStreak + "</td>" +
+                '<td class="num">' + p.avgPts + "</td>" +
+              "</tr>";
             }).join("");
-            var review = (d.review || []).map(function (r, i) {
-              var opts = (r.options || []).map(function (o, oi) {
-                return "<span>" + DUEL_LETTERS[oi] + ". " + esc(o) + (r.correct === oi ? " ✓" : "") + "</span>";
-              }).join("");
-              var picks = (r.picks || []).map(function (p) {
-                return '<span class="' + (p.correct ? "pk-ok" : "pk-no") + '">' + esc(p.name) + "：" +
-                  (p.option == null ? "未答" : esc((r.options || [])[p.option] || "")) + " +" + p.points + "</span>";
-              }).join("");
-              return '<div class="duel-q"><p class="duel-q-t">' + (i + 1) + ". " + esc(r.q) + "</p>" +
-                '<p class="duel-q-opts">' + opts + "</p>" +
-                '<p class="duel-q-picks">' + picks + "</p></div>";
-            }).join("");
+
             box.innerHTML = '<div class="card duel-report-card">' +
               '<div class="duel-row-head">' +
                 '<span class="duel-pin">' + esc(String(d.pin)) + "</span>" +
@@ -1221,17 +1365,29 @@
                 '<span class="spacer"></span>' +
                 '<button type="button" class="btn sm" id="duelReportClose">關閉</button>' +
               "</div>" +
-              '<ol class="duel-standings">' + (players || "<li>（無玩家）</li>") + "</ol>" +
-              '<p class="duel-sec-title">逐題作答</p>' + (review || '<div class="empty">沒有題目資料。</div>') +
+              '<div class="duel-stat-grid">' +
+                '<div class="duel-stat"><span>全場整體準確率</span><strong>' + st.overallAcc + '%</strong><small>共答對 ' + st.totalCorrect + " / " + st.totalSlots + " 題次</small></div>" +
+                '<div class="duel-stat"><span>作答完成度</span><strong>' + st.answeredRate + '%</strong><small>已作答 ' + st.totalAnswered + " / " + st.totalSlots + " 題次</small></div>" +
+                '<div class="duel-stat"><span>最高得分</span><strong>' + (st.topPlayer ? st.topPlayer.score + " 分" : "—") + '</strong><small>' + (st.topPlayer ? esc(st.topPlayer.name) + "（平均 " + st.topPlayer.avgPts + "／題）" : "無玩家") + "</small></div>" +
+                '<div class="duel-stat"><span>全場平均分</span><strong>' + st.avgScore + ' 分</strong><small>全場最高連擊 ×' + st.bestStreak + "</small></div>" +
+              "</div>" +
+              '<div class="board-scroll">' +
+                '<table class="board">' +
+                  '<thead><tr><th>名次</th><th>玩家</th><th class="num">總分</th><th class="num">準確率</th><th class="num">對 / 錯 / 未答</th><th class="num">最高連擊</th><th class="num">均題分</th></tr></thead>' +
+                  "<tbody>" + (rowsHtml || '<tr><td colspan="7" class="empty">無玩家資料。</td></tr>') + "</tbody>" +
+                "</table>" +
+              "</div>" +
             "</div>";
             $("duelReportClose").addEventListener("click", function () { box.innerHTML = ""; });
             box.scrollIntoView({ behavior: "smooth", block: "nearest" });
           }).catch(function (err) {
-            box.innerHTML = '<div class="card"><div class="empty">' + esc(err.message) + "</div></div>";
+            box.innerHTML = '<div class="card duel-report-card"><div class="empty">' + esc(err.message) + "</div></div>";
           });
         }
 
         $("duelsRefresh").addEventListener("click", loadDuels);
+        $("duelsStatus").addEventListener("change", renderDuels);
+        $("duelsSearch").addEventListener("input", renderDuels);
 
         /* ===================== 題庫（檢視／編輯／刪除／匯入選項） ===================== */
         var bankLoaded = false;
