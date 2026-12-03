@@ -3,16 +3,13 @@
 //   DELETE            — 登出：清除 cookie
 // 與資源庫（/api/library）共用同一組機制：
 //   · 密碼 = LIBRARY_PASSWORD（資源庫 PDF 密碼）——一個密碼通行全站限定區
-//   · 憑證 = lib/library-token.js issueToken()（HMAC-SHA256，與資源庫 token 完全相同）
-//   · cookie agk-game-token 供 middleware.js 驗證；回傳 token 供 gate.html 寫入
-//     sessionStorage「agkLibToken」，令資源庫同時解鎖（同一密碼、同一憑證）
+//   · 憑證 cookie 由 lib/gate-token.js 簽發（金鑰 GATE_TOKEN_SECRET，
+//     middleware.js 於 Edge 端以同一金鑰驗證）
 "use strict";
 const crypto = require("crypto");
 const { readBody, json } = require("../lib/admin-util");
 const { rateLimit } = require("../lib/game-util");
-const { issueToken, TTL_MS } = require("../lib/library-token");
-
-const COOKIE = "agk-game-token";
+const { issueToken, setCookieHeader } = require("../lib/gate-token");
 
 /* ---------- POST：密碼驗證 ---------- */
 async function handleVerify(req, res) {
@@ -21,8 +18,8 @@ async function handleVerify(req, res) {
     json(res, 500, { error: "伺服器未設定 LIBRARY_PASSWORD 環境變數，請於 Vercel 專案設定後重新部署。" });
     return;
   }
-  if (!process.env.SUPABASE_SERVICE_KEY) {
-    json(res, 500, { error: "伺服器未設定 SUPABASE_SERVICE_KEY 環境變數。" });
+  if (!process.env.GATE_TOKEN_SECRET) {
+    json(res, 500, { error: "伺服器未設定 GATE_TOKEN_SECRET 環境變數（須為非 Sensitive、所有環境可用），請設定後重新部署。" });
     return;
   }
   if (!rateLimit(req, 5, 60000)) { json(res, 429, { error: "嘗試次數過多，請一分鐘後再試。" }); return; }
@@ -35,15 +32,13 @@ async function handleVerify(req, res) {
   if (!ok) { json(res, 401, { error: "密碼不正確。" }); return; }
 
   const token = issueToken();
-  res.setHeader("Set-Cookie",
-    COOKIE + "=" + token + "; Path=/; Max-Age=" + Math.floor(TTL_MS / 1000) +
-    "; HttpOnly; Secure; SameSite=Lax");
-  json(res, 200, { ok: true, token, expiresIn: Math.floor(TTL_MS / 1000) });
+  res.setHeader("Set-Cookie", setCookieHeader(token));
+  json(res, 200, { ok: true, token, expiresIn: 86400 });
 }
 
 /* ---------- DELETE：登出 ---------- */
 function handleLogout(res) {
-  res.setHeader("Set-Cookie", COOKIE + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+  res.setHeader("Set-Cookie", setCookieHeader("") + "; Max-Age=0");
   json(res, 200, { ok: true });
 }
 

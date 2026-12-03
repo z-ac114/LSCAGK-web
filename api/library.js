@@ -7,6 +7,7 @@ const crypto = require("crypto");
 const { SB_URL, readBody, json, serviceHeaders, sb, safePath } = require("../lib/admin-util");
 const { rateLimit } = require("../lib/game-util");
 const { issueToken, checkReq, TTL_MS } = require("../lib/library-token");
+const { setCookieHeader, issueToken: issueGateToken } = require("../lib/gate-token");
 
 /* ---------- POST：密碼驗證 ---------- */
 async function handleVerify(req, res) {
@@ -26,10 +27,13 @@ async function handleVerify(req, res) {
 
   const token = issueToken();
   if (!token) { json(res, 500, { error: "伺服器未設定 SUPABASE_SERVICE_KEY。" }); return; }
-  /* 同步簽發遊戲通行證 cookie —— 同一密碼解鎖競賽模擬／Play（middleware.js 驗證） */
-  res.setHeader("Set-Cookie",
-    "agk-game-token=" + token + "; Path=/; Max-Age=" + Math.floor(TTL_MS / 1000) +
-    "; HttpOnly; Secure; SameSite=Lax");
+  /* 同步簽發遊戲通行證 cookie —— 同一密碼解鎖競賽模擬／Play（middleware.js 驗證）。
+     cookie 須用 gate-token（"gate:" 簽名），與資源庫 token 格式分開；
+     僅在已設定 GATE_TOKEN_SECRET 時附加，未設定亦不影響資源庫本身 */
+  const gateToken = issueGateToken();
+  if (gateToken) {
+    res.setHeader("Set-Cookie", setCookieHeader(gateToken));
+  }
   json(res, 200, { ok: true, token, expiresIn: 86400 });
 }
 
