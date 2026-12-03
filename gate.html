@@ -105,7 +105,7 @@
         <section class="gate-card">
           <p class="gate-kicker">GAME PASS · 通行證</p>
           <h1 class="gate-title">此區需要密碼</h1>
-          <p class="gate-sub">競賽模擬與遊戲模式限隊員使用。請輸入遊戲密碼進入；通行證七日內有效。</p>
+          <p class="gate-sub">競賽模擬與遊戲模式限隊員使用。輸入資源庫密碼即可進入，資源庫同時解鎖（24 小時內有效）。</p>
           <form class="gate-field" id="gateForm">
             <label for="gatePass">密碼</label>
             <input id="gatePass" name="password" type="password" autocomplete="current-password" required />
@@ -153,7 +153,12 @@
           }).then(function (r) {
             return r.json().then(function (j) { return { status: r.status, j: j }; });
           }).then(function (r) {
-            if (r.status === 200 && r.j.ok) { location.replace(safeNext()); return; }
+            if (r.status === 200 && r.j.ok) {
+              /* 同一憑證寫入資源庫的 sessionStorage，令資源庫同時解鎖 */
+              try { sessionStorage.setItem("agkLibToken", r.j.token); } catch (e) { /* 私密模式 */ }
+              location.replace(safeNext());
+              return;
+            }
             showErr(r.j && r.j.error ? r.j.error : "驗證失敗，請重試。");
             btn.removeAttribute("disabled");
             btn.textContent = "進入 →";
