@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-Hant" class="antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Vercel 會自動以此檔案作為全站 404 頁面（static deployment） -->
+    <title>404 · 找不到頁面 | LSCAGKT</title>
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="找不到你要的頁面。回到 LSCAGKT 首頁、資源庫或競賽模擬繼續。" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="preload" as="image" href="/assets/agk-icon.png" />
+    <style>html{background:#fafafa}html.dark-mode{background:#181715}</style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" type="image/png" href="/assets/agk-icon.png" />
+    <meta name="theme-color" content="#181715" />
+    <script src="/theme.js"></script>
+    <script>document.documentElement.classList.add("js");</script>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;700&display=swap"
+    />
+    <style>
+      /* ===================== 404 頁（沿用全站設計系統） ===================== */
+      .nf-hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        min-height: calc(100vh - var(--nav-h) - 73px);
+        padding: 80px 24px;
+        background: var(--cream);
+      }
+      .nf-glow {
+        position: absolute;
+        top: -220px;
+        right: -160px;
+        width: 560px;
+        height: 560px;
+        border-radius: 50%;
+        filter: blur(64px);
+        background: radial-gradient(circle at center, rgb(212 37 34 / 10%), transparent 70%);
+        pointer-events: none;
+      }
+      .dark-mode .nf-glow {
+        background: radial-gradient(circle at center, rgb(224 82 74 / 13%), transparent 70%);
+      }
+      .nf-inner { position: relative; width: 100%; }
+      /* 巨型 404：幽靈數字，中間 0 用品牌紅 */
+      .nf-code {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-weight: 700;
+        font-size: clamp(6rem, 24vw, 12rem);
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+        color: var(--hairline-strong);
+        user-select: none;
+      }
+      .nf-code .nf-zero { color: var(--red); }
+      .nf-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        margin: 28px 0 0;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--red);
+      }
+      .nf-kicker::before {
+        content: "";
+        width: 36px;
+        height: 2px;
+        background: var(--red);
+        border-radius: 1px;
+      }
+      .nf-title {
+        margin: 16px 0 0;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: clamp(1.9rem, 4.6vw, 2.8rem);
+        letter-spacing: -0.022em;
+        line-height: 1.15;
+        font-feature-settings: "palt" 1;
+        text-wrap: balance;
+        color: var(--ink);
+        max-width: 18em;
+      }
+      .nf-sub {
+        margin: 14px 0 0;
+        max-width: 38em;
+        color: var(--body-text);
+        text-wrap: pretty;
+      }
+      .nf-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+      .nf-links .ls-btn { margin-top: 0; }
+      .nf-btn-outline {
+        background: transparent;
+        border: 1px solid var(--hairline-strong);
+        color: var(--ink);
+      }
+      .nf-btn-outline:hover {
+        border-color: var(--red);
+        background: var(--hairline-soft);
+      }
+      @media (max-width: 480px) {
+        .nf-hero { padding: 56px 20px; }
+        .nf-links .ls-btn { flex: 1 1 100%; justify-content: center; }
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      /* 保險：若 reveal 觀察器因任何原因未執行，1.2 秒後強制顯示全部內容 */
+      window.setTimeout(function () {
+        document.querySelectorAll(".reveal:not(.visible)").forEach(function (el) {
+          el.classList.add("visible");
+        });
+      }, 1200);
+    </script>
+    <div class="flex min-h-screen flex-col bg-cream text-ink">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a class="brand" href="/" aria-label="LSCAGKT 首頁">
+            <img class="brand-icon" src="/assets/agk-icon.png" width="30" height="30" alt="LSCAGKT 校徽標誌" />
+            <span class="brand-name">LSC<span class="accent">AGKT</span></span>
+            <span class="brand-zh">喇沙書院學術時事及常識問答隊</span>
+          </a>
+          <nav class="site-nav" id="siteNav">
+            <a href="/">首頁</a>
+            <a href="/training">資源庫</a>
+            <a href="/competition/">競賽模擬</a>
+            <a href="/leaderboard/">排行榜</a>
+          </nav>
+          <button type="button" class="nav-toggle" aria-expanded="false" aria-label="開啟選單">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path><path d="M4 18h16"></path><path d="M4 6h16"></path></svg>
+          </button>
+        </div>
+      </header>
+      <main class="flex-1">
+        <section class="nf-hero">
+          <div class="nf-glow" aria-hidden="true"></div>
+          <div class="nf-inner mx-auto max-w-6xl">
+            <p class="reveal nf-code" aria-hidden="true">4<span class="nf-zero">0</span>4</p>
+            <p class="reveal nf-kicker" style="--reveal-delay: 70ms">ERROR 404 · PAGE NOT FOUND</p>
+            <h1 class="reveal nf-title" style="--reveal-delay: 140ms">找不到這一頁。</h1>
+            <p class="reveal nf-sub" style="--reveal-delay: 210ms">
+              你前往的頁面不存在，或已被移走。檢查一下網址，或從下面任一頁繼續。
+            </p>
+            <div class="reveal nf-links" style="--reveal-delay: 280ms">
+              <a class="ls-btn" href="/">回到首頁 →</a>
+              <a class="ls-btn nf-btn-outline" href="/competition/">競賽模擬</a>
+              <a class="ls-btn nf-btn-outline" href="/training">資源庫</a>
+              <a class="ls-btn nf-btn-outline" href="/leaderboard/">排行榜</a>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer class="bg-purple-deep">
+        <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+          <p class="text-sm text-muted" style="margin: 0">
+            版權所有 © 2026 LSCAGKT · 喇沙書院學術時事及常識問答隊
+          </p>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

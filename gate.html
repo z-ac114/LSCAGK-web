@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-Hant" class="antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>遊戲通行證 | LSCAGKT</title>
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="競賽模擬與遊戲模式須輸入密碼。" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="preload" as="image" href="/assets/agk-icon.png" />
+    <style>html{background:#fafafa}html.dark-mode{background:#181715}</style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" type="image/png" href="/assets/agk-icon.png" />
+    <meta name="theme-color" content="#181715" />
+    <script src="/theme.js"></script>
+    <script>document.documentElement.classList.add("js");</script>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;700&display=swap"
+    />
+    <style>
+      .gate-wrap { min-height: calc(100vh - var(--nav-h) - 1px); display: flex; align-items: center; justify-content: center; padding: 48px 24px; background: var(--cream); }
+      .gate-card {
+        width: 100%;
+        max-width: 26rem;
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-top: 2px solid var(--red);
+        border-radius: var(--radius);
+        padding: 32px 28px;
+      }
+      .gate-kicker {
+        margin: 0;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--red);
+      }
+      .gate-title {
+        margin: 12px 0 0;
+        font-family: var(--font-serif);
+        font-size: 1.6rem;
+        font-weight: 400;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+      .gate-sub { margin: 10px 0 0; color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+      .gate-field { margin-top: 20px; }
+      .gate-field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+      .gate-field input {
+        width: 100%;
+        min-height: 46px;
+        padding: 0 14px;
+        background: var(--cream);
+        border: 1px solid var(--hairline-strong);
+        border-radius: var(--radius-sm);
+        color: var(--ink);
+        font: inherit;
+        transition: border-color 140ms ease;
+      }
+      .gate-field input:focus { outline: none; border-color: var(--red); }
+      .gate-error {
+        display: none;
+        margin-top: 12px;
+        padding: 0.7rem 0.9rem;
+        background: var(--rose-soft);
+        border: 1px solid var(--red);
+        border-radius: var(--radius-sm);
+        color: var(--ink);
+        font-size: 0.86rem;
+        line-height: 1.5;
+      }
+      .dark-mode .gate-error { background: #3a221f; }
+      .gate-error.show { display: block; }
+      .gate-actions { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+      .gate-actions .ls-btn { margin-top: 0; min-width: 96px; justify-content: center; }
+      .gate-actions .ls-btn[disabled] { opacity: 0.6; pointer-events: none; }
+      .gate-back { font-size: 0.85rem; color: var(--muted); }
+      .gate-back:hover { color: var(--red); }
+    </style>
+  </head>
+  <body>
+    <div class="flex min-h-screen flex-col bg-cream text-ink">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a class="brand" href="/" aria-label="LSCAGKT 首頁">
+            <img class="brand-icon" src="/assets/agk-icon.png" width="30" height="30" alt="LSCAGKT 校徽標誌" />
+            <span class="brand-name">LSC<span class="accent">AGKT</span></span>
+            <span class="brand-zh">喇沙書院學術時事及常識問答隊</span>
+          </a>
+          <nav class="site-nav" id="siteNav">
+            <a href="/">首頁</a>
+            <a href="/training">資源庫</a>
+            <a href="/competition/">競賽模擬</a>
+            <a href="/leaderboard/">排行榜</a>
+          </nav>
+          <button type="button" class="nav-toggle" aria-expanded="false" aria-label="開啟選單">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path><path d="M4 18h16"></path><path d="M4 6h16"></path></svg>
+          </button>
+        </div>
+      </header>
+      <main class="gate-wrap">
+        <section class="gate-card">
+          <p class="gate-kicker">GAME PASS · 通行證</p>
+          <h1 class="gate-title">此區需要密碼</h1>
+          <p class="gate-sub">競賽模擬與遊戲模式限隊員使用。請輸入遊戲密碼進入；通行證七日內有效。</p>
+          <form class="gate-field" id="gateForm">
+            <label for="gatePass">密碼</label>
+            <input id="gatePass" name="password" type="password" autocomplete="current-password" required />
+            <p class="gate-error" id="gateError" role="alert"></p>
+            <div class="gate-actions">
+              <button type="submit" class="ls-btn" id="gateBtn">進入 →</button>
+              <a class="gate-back" href="/">回到首頁</a>
+            </div>
+          </form>
+        </section>
+      </main>
+      <footer class="bg-purple-deep">
+        <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+          <p class="text-sm text-muted" style="margin: 0">
+            版權所有 © 2026 LSCAGKT · 喇沙書院學術時事及常識問答隊
+          </p>
+        </div>
+      </footer>
+    </div>
+    <script>
+      (function () {
+        "use strict";
+        var form = document.getElementById("gateForm");
+        var input = document.getElementById("gatePass");
+        var btn = document.getElementById("gateBtn");
+        var errEl = document.getElementById("gateError");
+        function showErr(msg) { errEl.textContent = msg; errEl.classList.add("show"); }
+
+        /* 只允許同站路徑（防 open redirect）：必須以單一「/」開頭 */
+        function safeNext() {
+          var v = new URLSearchParams(location.search).get("next") || "/";
+          if (!/^\/(?!\/)/.test(v) || v.indexOf("\\") !== -1) return "/";
+          return v;
+        }
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          errEl.classList.remove("show");
+          btn.setAttribute("disabled", "");
+          btn.textContent = "驗證中…";
+          fetch("/api/gate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: input.value })
+          }).then(function (r) {
+            return r.json().then(function (j) { return { status: r.status, j: j }; });
+          }).then(function (r) {
+            if (r.status === 200 && r.j.ok) { location.replace(safeNext()); return; }
+            showErr(r.j && r.j.error ? r.j.error : "驗證失敗，請重試。");
+            btn.removeAttribute("disabled");
+            btn.textContent = "進入 →";
+            input.focus();
+            input.select();
+          }).catch(function () {
+            showErr("網絡錯誤，請重試。");
+            btn.removeAttribute("disabled");
+            btn.textContent = "進入 →";
+          });
+        });
+        input.focus();
+      })();
+    </script>
+  </body>
+</html>
