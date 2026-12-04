@@ -7,7 +7,7 @@
 // 密碼 = LIBRARY_PASSWORD，由 /api/library 與 /api/gate 簽發。
 // 注意：只用標準 Request／Response API（nextUrl／NextResponse／cookies 僅 Next.js 可用）。
 export const config = {
-  matcher: ["/competition/:path*", "/play/:path*", "/api/bank/:path*", "/api/duel/:path*"],
+  matcher: ["/competition/:path*", "/play/:path*", "/api/bank/:path*", "/api/duel/:path*", "/study/:path*"],
 };
 
 const COOKIE = "agk-game-token";

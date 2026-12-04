@@ -653,8 +653,17 @@
               $("viewerTitle").textContent = item.title;
               $("viewerNewTab").href = res.d.url;
               $("viewerDownload").href = res.d.url;
-              // #view=FitH：進入時縮放至適寬；原生瀏覽器 PDF 檢視器負責渲染（快速、零依賴）
-              $("viewerFrame").src = res.d.url + "#view=FitH";
+              currentPdf.url = res.d.url;
+              currentPdf.name = safePdfName(item.title);
+              var isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) ||
+                (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+              if (isIOS) {
+                /* iOS Safari 不支援 iframe 內嵌 PDF：以原生新視窗／下載取代空白畫面 */
+                $("viewerFrame").srcdoc = '<body style="font-family:-apple-system,sans-serif;display:grid;place-items:center;height:100%;margin:0;color:#666;text-align:center;padding:24px"><div>iOS 不支援內嵌 PDF 預覽<br>請用上方「新視窗開啟」或「下載」</div></body>';
+              } else {
+                // #view=FitH：進入時縮放至適寬；原生瀏覽器 PDF 檢視器負責渲染（快速、零依賴）
+                $("viewerFrame").src = res.d.url + "#view=FitH";
+              }
             })
             .catch(function (err) {
               closeViewer();
@@ -808,6 +817,49 @@
         document.addEventListener("keydown", function (e) {
           if (e.key === "Escape" && viewer.classList.contains("open")) closeViewer();
         });
+
+        /* ===================== 下載（實際檔名，非 Supabase 簽名隨機名） =====================
+           <a download> 對跨來源網址無效，故以 blob 下載：取回檔案後以資源標題命名。
+           CORS 或網絡失敗時後備為直接開啟簽名連結。 */
+        var currentPdf = { url: "", name: "" };
+        function safePdfName(title) {
+          var t = String(title || "").replace(/[\\\/:*?"<>|#%&{}$!@+=`\[\]']/g, "").replace(/\s+/g, " ").trim();
+          if (!t) t = "資料";
+          return /\.pdf$/i.test(t) ? t : t + ".pdf";
+        }
+        function downloadCurrent(e) {
+          e.preventDefault();
+          if (!currentPdf.url || currentPdf.downloading) return;
+          currentPdf.downloading = true;
+          var btn = $("viewerDownload");
+          var prevTitle = btn.getAttribute("title");
+          btn.setAttribute("aria-busy", "true");
+          btn.setAttribute("title", "下載中…");
+          fetch(currentPdf.url, { credentials: "omit" })
+            .then(function (r) {
+              if (!r.ok) throw new Error("HTTP " + r.status);
+              return r.blob();
+            })
+            .then(function (blob) {
+              var a = document.createElement("a");
+              var objUrl = URL.createObjectURL(blob);
+              a.href = objUrl;
+              a.download = currentPdf.name;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              window.setTimeout(function () { URL.revokeObjectURL(objUrl); }, 4000);
+            })
+            .catch(function () {
+              window.open(currentPdf.url, "_blank", "noopener");
+            })
+            .then(function () {
+              currentPdf.downloading = false;
+              btn.removeAttribute("aria-busy");
+              btn.setAttribute("title", prevTitle || "下載");
+            });
+        }
+        $("viewerDownload").addEventListener("click", downloadCurrent);
 
         render();
         if (token) {
