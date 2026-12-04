@@ -18,6 +18,7 @@ const { readBody, json, serviceHeaders, sb, UUID_RE } = require("../lib/admin-ut
 const { fetchGame, rateLimit, sanitizeQuestion } = require("../lib/game-util");
 
 const FEEDBACK_MS = 2000;        // 作答／逾時後的結果停留——固定 2 秒顯示對／錯
+const LATE_ACCEPT_MS = 800;      // 作答 POST 與自動逾時結算賽跑時的寬限：按下瞬間即計分
 const FIRST_SETTLE_MS = 1000;    // 首題時間窗的進場緩衝（輪詢渲染延遲補償；其後鏈式不再加）
 const MAX_PLAYERS_DUEL = 8;
 const MIN_PLAYERS_START = 2;
@@ -265,7 +266,7 @@ async function handleReady(req, res, body) {
 /* ---------- op=state ---------- */
 async function handleState(req, res, url) {
   if (!process.env.SUPABASE_SERVICE_KEY) { json(res, 500, { error: "伺服器未設定 SUPABASE_SERVICE_KEY。" }); return; }
-  if (!rateLimit(req, 1200, 60000, "duel:state")) { json(res, 429, { error: "請稍後再試。" }); return; }
+  if (!rateLimit(req, 2400, 60000, "duel:state")) { json(res, 429, { error: "請稍後再試。" }); return; }
 
   const pin = String(url.searchParams.get("pin") || "").replace(/\D/g, "").slice(0, 6);
   const player = String(url.searchParams.get("player") || "");
@@ -419,7 +420,17 @@ async function handleAnswer(req, res, body) {
   const run = deriveRun(game, myAnswers, Date.now());
   const idx = run.idx;
   if (run.phase === "done") { json(res, 400, { error: "你已完成全部題目。" }); return; }
-  if (index === idx && run.phase === "feedback") { json(res, 200, { ok: true, already: true }); return; }
+  /* 遲到接受：若 POST 與伺服器的自動逾時結算賽跑（≤800ms 內抵達），仍接受此答案——
+     計分以「按下瞬間」為準（時間窗已過 → 答對 400×倍率下限）；
+     跑道已按逾時鏈式前進，deriveRun 會把遲來的 row 鈐在 acceptEnd 上，不受影響。 */
+  let lateAccept = false;
+  if (index === idx && run.phase === "feedback") {
+    if (!(run.timeout && Date.now() - run.resolvedAt <= LATE_ACCEPT_MS)) {
+      json(res, 200, { ok: true, already: true });
+      return;
+    }
+    lateAccept = true;
+  }
   if (index < idx) {
     const had = myAnswers.some((a) => a.q_index === index);
     if (had) { json(res, 200, { ok: true, already: true }); return; }
@@ -437,7 +448,12 @@ async function handleAnswer(req, res, body) {
   // 計分：base = 400 + 600 × 剩餘比例（即答 1000、最後一刻 400；窗開前 clamp 1）；
   //       grace 內 clamp 0 → 400 下限；連擊倍率乘於 base。接受窗內的答對必有分。
   const windowMs = game.time_limit * 1000;
-  const remaining = run.windowEnd - Date.now();
+  /* 計分以「按下瞬間」的剩餘時間為準：客戶端送出 remainingMs（按下時的剩餘 ms），
+     伺服器核對正解、並把聲稱值夾在 [0, 時間窗]；缺值時退回伺服器時鐘（遲到接受 → 0）。 */
+  const claimed = Number(body.remainingMs);
+  const remaining = Number.isFinite(claimed)
+    ? Math.max(0, Math.min(claimed, windowMs))
+    : Math.max(0, lateAccept ? 0 : run.windowEnd - Date.now());
   const correct = option === q.c;
   const streak = run.streak; // 本題前已連對數（逾時已在行走中重設）
   let points = 0;
@@ -487,7 +503,7 @@ async function handleAnswer(req, res, body) {
     streak: correct ? streak + 1 : 0,
     score: finalScore,
     done: idx + 1 >= game.count,
-    next: nextPreview(game, idx + 1, answerMs(insRow, Date.now()) + FEEDBACK_MS)
+    next: nextPreview(game, idx + 1, (lateAccept ? run.resolvedAt : answerMs(insRow, Date.now())) + FEEDBACK_MS)
   });
 }
 

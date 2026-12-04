@@ -346,6 +346,7 @@
       }
       .vchip.good { color: var(--ok-dark); background: rgb(123 211 154 / 14%); border: 1.5px solid rgb(123 211 154 / 45%); }
       .vchip.bad { color: var(--err-dark); background: rgb(242 135 121 / 12%); border: 1.5px solid rgb(242 135 121 / 40%); }
+      .vchip.pending { color: var(--on-dark-mute); background: rgb(250 249 245 / 8%); border: 1.5px solid rgb(250 249 245 / 30%); }
       @keyframes vpop { 0% { transform: scale(0.75); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
       .fb-track { width: 140px; height: 3px; border-radius: 9999px; background: rgb(250 249 245 / 12%); overflow: hidden; }
       .fb-fill { height: 100%; width: 100%; background: var(--on-dark-mute); transform-origin: 0 50%; animation: fbdrain var(--fb-ms, 2000ms) linear forwards; }
@@ -600,9 +601,10 @@
         var pendingSeed = "";
         var serverOffset = 0;
         var answeredIndex = -1, chosen = -1;
-        var pollTimer = null, pollBusy = false, failCount = 0;
+        var pollTimer = null, pollBusy = false, failCount = 0, notFoundCount = 0;
         var fbTimeoutId = null, fbIntervalId = null;
         var lastRenderKey = "";
+        var pendingAnswerIndex = -1;
         var rafId = 0;
         var lastBoard = null;
         var prevRanks = null;
@@ -1591,18 +1593,22 @@
             resolveAiHumanAnswer(d.index, opt, false, Date.now());
             return;
           }
-          var hint = document.getElementById("qHint");
-          if (hint) hint.textContent = "已提交…";
-          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt }).then(function (r) {
-            if (r.already) { pollTick(); return; }
-            if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
+          /* 按下瞬間即凍結並記錄剩餘時間（伺服器以此計分；聲稱值會被夾在時間窗內） */
+          var rem = Date.parse(d.endsAt) - nowMs();
+          if (!isFinite(rem)) rem = (d.spq || 5) * 500;
+          var remainingMs = Math.max(0, Math.min(Math.round(rem), (d.spq || 5) * 1000));
+          renderPendingFeedback(d, opt);
+          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt, remainingMs: remainingMs }).then(function (r) {
+            if (r.already) { pendingAnswerIndex = -1; pollTick(); return; }
+            if (lastRenderKey !== "pend:" + d.index) { pollTick(); return; }
             flashVerdict(!!r.correct);
             showFeedback(d, r);
           }).catch(function (err) {
+            pendingAnswerIndex = -1;
             if (err.status === 400 && /作答時間|時間已到|完成|切換/.test(err.message)) { pollTick(); return; }
-            if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
+            if (lastRenderKey !== "pend:" + d.index) { pollTick(); return; }
             answeredIndex = -1; chosen = -1;
-            app.querySelectorAll(".ans-btn").forEach(function (b) { b.disabled = false; b.classList.remove("picked"); });
+            renderQuestion(d, false);
             var hint2 = document.getElementById("qHint");
             if (hint2) hint2.textContent = err.message || "提交失敗，請再試。";
           });
@@ -1619,12 +1625,43 @@
           }, true);
         }
 
+        /* ---------- 作答後即時回饋畫面（多人：等待伺服器結算時不再凍結） ----------
+           與 AI 戰相同節奏：點選即切換至回饋畫面（算分與對錯待伺服器回應後揭曉），
+           使「點擊 → 下一題」的體感與 AI 戰一致（~2 秒）。 */
+        function renderPendingFeedback(d, opt) {
+          stopTimerLoop();
+          pendingAnswerIndex = d.index;
+          lastRenderKey = "pend:" + d.index;
+          var opts = optBtns(d.options || [], true, opt, -1);
+          var stageHtml =
+            '<div class="stage-hud">' +
+              '<div class="hud-left">' +
+                '<span class="q-pill">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
+                '<span class="score-pill">總分 <strong>' + (d.me ? d.me.score : 0) + "</strong></span>" +
+                (d.me ? streakChip(d.me.streak) : "") +
+              "</div>" +
+              '<button type="button" class="leave" id="quitMatchBtn">退出</button>' +
+            "</div>" +
+            progHtml(d.total, d.index + 1) +
+            '<div class="q-card">' +
+              '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
+              '<div class="verdict-row"><span class="vchip pending">已提交…</span></div>' +
+              '<div class="answers">' + opts + "</div>" +
+            "</div>";
+          mountStage(stageHtml, d.board, d.total, null);
+          var qbtn = document.getElementById("quitMatchBtn");
+          if (qbtn) qbtn.addEventListener("click", function () {
+            if (window.confirm("確定退出目前對戰？")) leaveMatch();
+          });
+        }
+
         /* ---------- 作答／逾時結果揭示 ---------- */
         function renderFeedback(d, initial) {
           var key = "fb:" + d.index;
           if (key === lastRenderKey) return;
           stopTimerLoop();
           stopFeedbackTimers();
+          pendingAnswerIndex = -1;
           lastRenderKey = key;
 
           var opts = optBtns(d.options || [], true, d.me ? d.me.option : -1, d.correct);
@@ -1970,10 +2007,14 @@
         /* ---------- 真人多人輪詢 ---------- */
         function handleState(d) {
           failCount = 0;
+          notFoundCount = 0;
           setConn("");
           if (d.now) serverOffset = Date.parse(d.now) - Date.now();
           if (d.status === "lobby") { renderWait(d); return; }
-          if (d.status === "question") { renderQuestion(d, lastRenderKey !== "q:" + d.index); return; }
+          if (d.status === "question") {
+            if (pendingAnswerIndex === d.index && lastRenderKey === "pend:" + d.index) return;
+            renderQuestion(d, lastRenderKey !== "q:" + d.index); return;
+          }
           if (d.status === "feedback") { lastBoard = d.board || lastBoard; renderFeedback(d, false); return; }
           if (d.status === "finished") { renderFinished(d, lastRenderKey.indexOf("fin:") !== 0); return; }
         }
@@ -1985,6 +2026,14 @@
             .then(handleState)
             .catch(function (err) {
               if (err.status === 404) {
+                /* 單次 404 不立刻踢出（短暫 Supabase 錯誤不應中斷對戰）：連續兩次才結束 */
+                notFoundCount++;
+                if (notFoundCount < 2) {
+                  pollBusy = false;
+                  setConn("重新同步中…");
+                  window.setTimeout(pollTick, 600);
+                  return;
+                }
                 stopPolling();
                 [K_PIN, K_ID, K_SEED].forEach(function (k) { sSet(k, ""); });
                 pin = playerId = mySeed = "";
