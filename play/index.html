@@ -1597,7 +1597,7 @@
           var rem = Date.parse(d.endsAt) - nowMs();
           if (!isFinite(rem)) rem = (d.spq || 5) * 500;
           var remainingMs = Math.max(0, Math.min(Math.round(rem), (d.spq || 5) * 1000));
-          renderPendingFeedback(d, opt);
+          renderPendingFeedback(d, opt, remainingMs);
           api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt, remainingMs: remainingMs }).then(function (r) {
             if (r.already) { pendingAnswerIndex = -1; pollTick(); return; }
             if (lastRenderKey !== "pend:" + d.index) { pollTick(); return; }
@@ -1628,11 +1628,19 @@
         /* ---------- 作答後即時回饋畫面（多人：等待伺服器結算時不再凍結） ----------
            與 AI 戰相同節奏：點選即切換至回饋畫面（算分與對錯待伺服器回應後揭曉），
            使「點擊 → 下一題」的體感與 AI 戰一致（~2 秒）。 */
-        function renderPendingFeedback(d, opt) {
+        function renderPendingFeedback(d, opt, remainingMs) {
           stopTimerLoop();
           pendingAnswerIndex = d.index;
           lastRenderKey = "pend:" + d.index;
           var opts = optBtns(d.options || [], true, opt, -1);
+          /* 計時凍結於按下瞬間：與送出給伺服器計分的 remainingMs 完全一致 */
+          var totalMs = Math.max(1, (d.spq || 5) * 1000);
+          var remain = Math.max(0, Math.min(remainingMs || 0, totalMs));
+          var pct = remain / totalMs;
+          var mult = Math.min(1 + 0.1 * Math.max(0, (d.me && d.me.streak) || 0), 2);
+          var pot = Math.round((400 + 600 * pct) * mult);
+          var lowMs = Math.min(3000, totalMs * 0.3);
+          var low = remain <= lowMs;
           var stageHtml =
             '<div class="stage-hud">' +
               '<div class="hud-left">' +
@@ -1644,9 +1652,15 @@
             "</div>" +
             progHtml(d.total, d.index + 1) +
             '<div class="q-card">' +
+              '<div class="q-timer-row">' +
+                '<div class="timer-track" aria-hidden="true"><div class="timer-fill' + (low ? " low" : "") + '" style="transform:scaleX(' + pct.toFixed(4) + ')"></div></div>' +
+                '<span class="pot-pts">可得 ' + pot + ' 分</span>' +
+                '<span class="t-num' + (low ? " low" : "") + '">' + Math.ceil(remain / 1000) + "s</span>" +
+              "</div>" +
               '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
               '<div class="verdict-row"><span class="vchip pending">已提交…</span></div>' +
               '<div class="answers">' + opts + "</div>" +
+              '<div class="q-foot"><span>已用 ' + ((totalMs - remain) / 1000).toFixed(1) + " 秒</span></div>" +
             "</div>";
           mountStage(stageHtml, d.board, d.total, null);
           var qbtn = document.getElementById("quitMatchBtn");
