@@ -606,6 +606,7 @@
         var lastRenderKey = "";
         var pendingAnswerIndex = -1;
         var pressRemainingMs = -1;
+        var lastQIndex = -1;
         var rafId = 0;
         var lastBoard = null;
         var prevRanks = null;
@@ -940,6 +941,7 @@
           aiMatch = null;
           prevRanks = null;
           lastRenderKey = "join";
+          lastQIndex = -1;
           setBadge("");
           setConn("");
           pendingSeed = randomSeed();
@@ -1438,6 +1440,7 @@
         function renderWait(d) {
           stopTimerLoop();
           stopFeedbackTimers();
+          lastQIndex = -1;
           setBadge("多人房間 · " + (mySeed || pin));
           var waitKey = "wait:" + (d.players || []).map(function (p) { return p.name + (p.ready ? "✓" : "·"); }).join("|") + ":" + (d.meReady ? 1 : 0);
           if (waitKey === lastRenderKey) return;
@@ -1529,6 +1532,7 @@
           if (!initial && key === lastRenderKey) { updateQuestionBoard(d.board, d.total); return; }
           stopFeedbackTimers();
           lastRenderKey = key;
+          lastQIndex = Math.max(lastQIndex, d.index);
           pressRemainingMs = -1;
           answeredIndex = -1; chosen = -1;
           lastBoard = d.board || null;
@@ -1685,6 +1689,7 @@
           stopFeedbackTimers();
           pendingAnswerIndex = -1;
           lastRenderKey = key;
+          lastQIndex = Math.max(lastQIndex, d.index);
 
           var opts = optBtns(d.options || [], true, d.me ? d.me.option : -1, d.correct);
           var meGood = d.me && d.me.correct;
@@ -2047,9 +2052,14 @@
           if (d.status === "lobby") { renderWait(d); return; }
           if (d.status === "question") {
             if (pendingAnswerIndex === d.index && lastRenderKey === "pend:" + d.index) return;
+            /* 過期狀態防護：滯後的輪詢回應不得重繪已作答／已推進的舊題 */
+            if (d.index < lastQIndex) return;
             renderQuestion(d, lastRenderKey !== "q:" + d.index); return;
           }
-          if (d.status === "feedback") { lastBoard = d.board || lastBoard; renderFeedback(d, false); return; }
+          if (d.status === "feedback") {
+            if (d.index < lastQIndex) { if (d.board) updateQuestionBoard(d.board, d.total); return; }
+            lastBoard = d.board || lastBoard; renderFeedback(d, false); return;
+          }
           if (d.status === "finished") { renderFinished(d, lastRenderKey.indexOf("fin:") !== 0); return; }
         }
 
