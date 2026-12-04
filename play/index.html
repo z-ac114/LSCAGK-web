@@ -605,6 +605,7 @@
         var fbTimeoutId = null, fbIntervalId = null;
         var lastRenderKey = "";
         var pendingAnswerIndex = -1;
+        var pressRemainingMs = -1;
         var rafId = 0;
         var lastBoard = null;
         var prevRanks = null;
@@ -1326,6 +1327,7 @@
           var now = resolvedAt || Date.now();
           var spqMs = m.spq * 1000;
           var remaining = me.windowEnd - now;
+          pressRemainingMs = Math.max(0, remaining);
           var ok = !isTimeout && opt === q.c;
           var pts = aiScore(spqMs, remaining, me.streak, ok);
           me.streak = ok ? me.streak + 1 : 0;
@@ -1527,6 +1529,7 @@
           if (!initial && key === lastRenderKey) { updateQuestionBoard(d.board, d.total); return; }
           stopFeedbackTimers();
           lastRenderKey = key;
+          pressRemainingMs = -1;
           answeredIndex = -1; chosen = -1;
           lastBoard = d.board || null;
           if (!d.isAi) setBadge("多人對戰 · " + (mySeed || pin));
@@ -1597,6 +1600,7 @@
           var rem = Date.parse(d.endsAt) - nowMs();
           if (!isFinite(rem)) rem = (d.spq || 5) * 500;
           var remainingMs = Math.max(0, Math.min(Math.round(rem), (d.spq || 5) * 1000));
+          pressRemainingMs = remainingMs;
           renderPendingFeedback(d, opt, remainingMs);
           api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt, remainingMs: remainingMs }).then(function (r) {
             if (r.already) { pendingAnswerIndex = -1; pollTick(); return; }
@@ -1672,7 +1676,11 @@
         /* ---------- 作答／逾時結果揭示 ---------- */
         function renderFeedback(d, initial) {
           var key = "fb:" + d.index;
-          if (key === lastRenderKey) return;
+          if (key === lastRenderKey) {
+            /* 同一題的回饋重複輪詢：只更新即時排行榜，其餘不重繪 */
+            if (d.board) updateQuestionBoard(d.board, d.total);
+            return;
+          }
           stopTimerLoop();
           stopFeedbackTimers();
           pendingAnswerIndex = -1;
@@ -1686,6 +1694,13 @@
             : (d.timeout ? '<span class="vchip bad">✗ 時間到</span>' : '<span class="vchip bad">✗ 答錯</span>');
           var wait = Math.max(80, Date.parse(d.feedbackEndsAt) - nowMs());
 
+          /* 計時條凍結於按下瞬間（與送出計分的 remainingMs 一致）；逾時未按 → 凍結在 0 */
+          var totalMs = Math.max(1, (d.spq || 5) * 1000);
+          var prMs = Math.max(0, Math.min(pressRemainingMs, totalMs));
+          var pct = pressRemainingMs >= 0 ? prMs / totalMs : 0;
+          var low = pct <= Math.min(0.6, 3000 / totalMs);
+          var potTxt = "得 " + (d.me ? d.me.points : 0) + " 分";
+
           var stageHtml =
             '<div class="stage-hud">' +
               '<div class="hud-left">' +
@@ -1697,6 +1712,11 @@
             "</div>" +
             progHtml(d.total, d.index + 1) +
             '<div class="q-card">' +
+              '<div class="q-timer-row">' +
+                '<div class="timer-track" aria-hidden="true"><div class="timer-fill' + (low ? " low" : "") + '" style="transform:scaleX(' + pct.toFixed(4) + ')"></div></div>' +
+                '<span class="pot-pts">' + esc(potTxt) + "</span>" +
+                '<span class="t-num' + (low ? " low" : "") + '">' + Math.ceil(prMs / 1000) + "s</span>" +
+              "</div>" +
               '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
               '<div class="verdict-row">' + chip + '<div class="fb-track" aria-hidden="true"><div class="fb-fill" style="--fb-ms:' + wait + 'ms"></div></div></div>' +
               '<div class="answers">' + opts + "</div>" +
