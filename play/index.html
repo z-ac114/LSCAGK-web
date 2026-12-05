@@ -346,6 +346,15 @@
       }
       .vchip.good { color: var(--ok-dark); background: rgb(123 211 154 / 14%); border: 1.5px solid rgb(123 211 154 / 45%); }
       .vchip.bad { color: var(--err-dark); background: rgb(242 135 121 / 12%); border: 1.5px solid rgb(242 135 121 / 40%); }
+      .past-line { margin: 0 0 7px; }
+      .past-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 11px; border-radius: 9999px;
+        background: var(--gold-soft, #efe4c8); color: #7a5c14;
+        font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
+      }
+      .dark-mode .past-badge { background: rgb(226 187 98 / 16%); color: #e2bb62; }
+      .rq .past-badge { margin-left: 6px; vertical-align: 1px; }
       @keyframes vpop { 0% { transform: scale(0.75); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
       .fb-track { width: 140px; height: 3px; border-radius: 9999px; background: rgb(250 249 245 / 12%); overflow: hidden; }
       .fb-fill { height: 100%; width: 100%; background: var(--on-dark-mute); transform-origin: 0 50%; animation: fbdrain var(--fb-ms, 2000ms) linear forwards; }
@@ -613,6 +622,40 @@
         var FEEDBACK_MS = 2000;
         var bank = null, bankPromise = null;
         var LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+        /* ---------- 錯題本（localStorage · 跨場次記錄答錯的題目） ----------
+           答錯 → 計數 +1；之後答對 → 計數 −1（歸零移除）。
+           出題時錯題優先入選（加权上限 40%），題目卡與逐題回顧顯示「曾答錯」標記。 */
+        var WRONG_KEY = "agkAiWrongBook";
+        function normQKey(s) { return String(s || "").replace(/\s+/g, "").toLowerCase(); }
+        function loadWrongBook() {
+          try { return JSON.parse(localStorage.getItem(WRONG_KEY) || "{}") || {}; }
+          catch (e) { return {}; }
+        }
+        function saveWrongBook(b) { try { localStorage.setItem(WRONG_KEY, JSON.stringify(b)); } catch (e) {} }
+        function wrongCountFor(qText) {
+          var e = loadWrongBook()[normQKey(qText)];
+          return e ? e.count : 0;
+        }
+        function recordWrongAnswer(qText, answerText) {
+          var book = loadWrongBook();
+          var k = normQKey(qText);
+          var e = book[k] || { q: String(qText || ""), a: String(answerText || ""), count: 0, last: 0 };
+          e.count += 1;
+          e.last = Date.now();
+          e.a = String(answerText || "");
+          book[k] = e;
+          saveWrongBook(book);
+        }
+        function recordRightAnswer(qText) {
+          var book = loadWrongBook();
+          var k = normQKey(qText);
+          if (book[k]) {
+            book[k].count -= 1;
+            if (book[k].count <= 0) delete book[k];
+            saveWrongBook(book);
+          }
+        }
         var OPT_CLS = ["ans-red", "ans-slate", "ans-plum", "ans-green"];
 
         /* ---------- AI 對戰配置 ---------- */
@@ -756,6 +799,18 @@
             var j = Math.floor(rnd() * (i + 1));
             var t = idx[i]; idx[i] = idx[j]; idx[j] = t;
           }
+          /* 錯題加權：錯題本內的題目排前（佔比上限 ~40%，超出者落在其後），
+             讓連續練習時「曾答錯」的題目更常出現；分組內維持原本洗牌順序 */
+          var book = loadWrongBook();
+          var isPastWrong = function (poolIdx) {
+            return !!book[normQKey((pool[poolIdx] || {}).q)];
+          };
+          var wrongIdx = idx.filter(isPastWrong);
+          var restIdx = idx.filter(function (i) { return !isPastWrong(i); });
+          var maxWrong = Math.ceil(n * 0.4);
+          idx = wrongIdx.slice(0, Math.max(0, Math.min(maxWrong, wrongIdx.length)))
+            .concat(restIdx)
+            .concat(wrongIdx.slice(Math.max(0, Math.min(maxWrong, wrongIdx.length))));
           return idx.slice(0, n).map(function (i) {
             var item = pool[i];
             var order = item.options.map(function (_, oi) { return oi; });
@@ -1340,6 +1395,11 @@
           });
           me.phase = "feedback";
           me.feedbackEndsAt = now + FEEDBACK_MS;
+          /* 錯題本：答錯 → 計數 +1；之後答對 → 計數 −1（逾時未作答不記） */
+          if (!isTimeout) {
+            if (ok) recordRightAnswer(q.q);
+            else recordWrongAnswer(q.q, q.options[q.c]);
+          }
           flashVerdict(ok);
 
           var board = aiBoard();
@@ -1544,6 +1604,7 @@
             "</div>" +
             progHtml(d.total, d.index) +
             '<div class="q-card">' +
+              (wrongCountFor(d.q) > 0 ? '<div class="past-line"><span class="past-badge">曾答錯 ' + wrongCountFor(d.q) + ' 次</span></div>' : "") +
               '<div class="q-timer-row">' +
                 '<div class="timer-track" aria-hidden="true"><div class="timer-fill" id="timerFill"></div></div>' +
                 '<span class="pot-pts" id="potPts">1000 分</span>' +
@@ -1783,7 +1844,9 @@
             var chips = (r.options || []).map(function (o, oi) {
               return "<span>" + LETTERS[oi] + ". " + esc(o) + (r.correct === oi ? " ✓" : "") + "</span>";
             }).join(" · ");
-            return '<div class="review-item" data-qidx="' + entry.idx + '"><p class="rq">' + (entry.idx + 1) + ". " + esc(r.q) + "</p>" +
+            var pastN = wrongCountFor(r.q);
+            return '<div class="review-item" data-qidx="' + entry.idx + '"><p class="rq">' + (entry.idx + 1) + ". " + esc(r.q) +
+              (pastN > 0 ? ' <span class="past-badge">曾答錯 ' + pastN + ' 次</span>' : "") + "</p>" +
               '<p class="rmeta"><span>' + chips + "</span></p>" +
               '<p class="rmeta picks-meta">' + reviewPicksHtml(r) + "</p></div>";
           }).join("");
@@ -2082,6 +2145,17 @@
         document.addEventListener("keydown", function (e) {
           if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
           var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+          /* R：重新開始目前的 AI 對戰（同設定 · 新題目；需確認） */
+          if (k === "r" && aiMatch) {
+            if (window.confirm("確定重新開始這場 AI 對戰？（同設定 · 新題目）")) {
+              reviewFilter = "all";
+              var m = aiMatch;
+              var seed = String(Date.now()) + "-" + Math.random().toString(36).slice(2, 7);
+              launchAiMatch(m.me.name, seededQuestions(seed, m.questions.length), m.spq, m.diff, m.bots.length);
+            }
+            e.preventDefault();
+            return;
+          }
           var idx = "asdf".indexOf(k) >= 0 ? "asdf".indexOf(k) : "1234".indexOf(k);
           if (idx < 0) return;
           var btn = app.querySelector('.ans-btn[data-opt="' + idx + '"]');

@@ -1,5 +1,8 @@
 {
   "cleanUrls": true,
+  "functions": {
+    "api/admin.js": { "includeFiles": "competition/guoqing.js" }
+  },
   "headers": [
     {
       "source": "/(.*)",

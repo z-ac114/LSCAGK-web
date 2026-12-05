@@ -8,6 +8,8 @@
 //   GET  ?op=leaderboard     — 列出成績（最新 1000 筆）
 //   DELETE ?op=leaderboard {ids} — 刪除指定成績
 "use strict";
+const fs = require("fs");
+const path = require("path");
 const { SB_URL, authConfigured, checkAuth, readBody, json, envError, serviceHeaders, sb, UUID_RE, safePath } = require("../lib/admin-util");
 const { rateLimit } = require("../lib/game-util");
 
@@ -466,6 +468,26 @@ module.exports = async (req, res) => {
     // 其餘操作一律需要管理員權限 + 已設定的服務金鑰
     if (!process.env.SUPABASE_SERVICE_KEY) { envError(res, "SUPABASE_SERVICE_KEY"); return; }
     if (!checkAuth(req)) { json(res, 401, { error: "帳號或密碼不正確。" }); return; }
+
+    /* op=bank-source：回傳基底題庫檔內容（admin 編輯器載入用）。
+       原本直接 fetch /competition/guoqing.js，但該路徑已加入遊戲通行證閘門，
+       管理員未持遊戲 cookie 時會被導向閘門頁導致解析崩潰；改經管理員 API 取得。 */
+    if (op === "bank-source" && req.method === "GET") {
+      const candidates = [
+        path.join(__dirname, "..", "competition", "guoqing.js"),
+        path.join(process.cwd(), "competition", "guoqing.js"),
+        path.join(process.cwd(), "guoqing.js"),
+        path.join(__dirname, "guoqing.js")
+      ];
+      for (const f of candidates) {
+        try {
+          const text = fs.readFileSync(f, "utf8");
+          if (text && text.indexOf('"q"') !== -1) { json(res, 200, { text }); return; }
+        } catch (e) { /* 嘗試下一個路徑 */ }
+      }
+      json(res, 404, { error: "找不到題庫檔（competition/guoqing.js）。請確認部署已包含該檔案。" });
+      return;
+    }
 
     if (op === "pdfs") { await handlePdfs(req, res, url); return; }
     if (op === "sign") { await handleSign(req, res); return; }
