@@ -346,7 +346,6 @@
       }
       .vchip.good { color: var(--ok-dark); background: rgb(123 211 154 / 14%); border: 1.5px solid rgb(123 211 154 / 45%); }
       .vchip.bad { color: var(--err-dark); background: rgb(242 135 121 / 12%); border: 1.5px solid rgb(242 135 121 / 40%); }
-      .vchip.pending { color: var(--on-dark-mute); background: rgb(250 249 245 / 8%); border: 1.5px solid rgb(250 249 245 / 30%); }
       @keyframes vpop { 0% { transform: scale(0.75); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
       .fb-track { width: 140px; height: 3px; border-radius: 9999px; background: rgb(250 249 245 / 12%); overflow: hidden; }
       .fb-fill { height: 100%; width: 100%; background: var(--on-dark-mute); transform-origin: 0 50%; animation: fbdrain var(--fb-ms, 2000ms) linear forwards; }
@@ -604,8 +603,6 @@
         var pollTimer = null, pollBusy = false, failCount = 0, notFoundCount = 0;
         var fbTimeoutId = null, fbIntervalId = null;
         var lastRenderKey = "";
-        var pendingAnswerIndex = -1;
-        var pressRemainingMs = -1;
         var lastQIndex = -1;
         var rafId = 0;
         var lastBoard = null;
@@ -1329,7 +1326,6 @@
           var now = resolvedAt || Date.now();
           var spqMs = m.spq * 1000;
           var remaining = me.windowEnd - now;
-          pressRemainingMs = Math.max(0, remaining);
           var ok = !isTimeout && opt === q.c;
           var pts = aiScore(spqMs, remaining, me.streak, ok);
           me.streak = ok ? me.streak + 1 : 0;
@@ -1533,7 +1529,6 @@
           stopFeedbackTimers();
           lastRenderKey = key;
           lastQIndex = Math.max(lastQIndex, d.index);
-          pressRemainingMs = -1;
           answeredIndex = -1; chosen = -1;
           lastBoard = d.board || null;
           if (!d.isAi) setBadge("多人對戰 · " + (mySeed || pin));
@@ -1600,81 +1595,34 @@
             resolveAiHumanAnswer(d.index, opt, false, Date.now());
             return;
           }
-          /* 按下瞬間即凍結並記錄剩餘時間（伺服器以此計分；聲稱值會被夾在時間窗內） */
-          var rem = Date.parse(d.endsAt) - nowMs();
-          if (!isFinite(rem)) rem = (d.spq || 5) * 500;
-          var remainingMs = Math.max(0, Math.min(Math.round(rem), (d.spq || 5) * 1000));
-          pressRemainingMs = remainingMs;
-          renderPendingFeedback(d, opt, remainingMs);
-          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt, remainingMs: remainingMs }).then(function (r) {
-            if (r.already) { pendingAnswerIndex = -1; pollTick(); return; }
-            if (lastRenderKey !== "pend:" + d.index) { pollTick(); return; }
+          var clickedAt = Date.now();
+          var hint = document.getElementById("qHint");
+          if (hint) hint.textContent = "已提交…";
+          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt }).then(function (r) {
+            if (r.already) { pollTick(); return; }
+            if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
             flashVerdict(!!r.correct);
-            showFeedback(d, r);
+            showFeedback(d, r, clickedAt);
           }).catch(function (err) {
-            pendingAnswerIndex = -1;
             if (err.status === 400 && /作答時間|時間已到|完成|切換/.test(err.message)) { pollTick(); return; }
-            if (lastRenderKey !== "pend:" + d.index) { pollTick(); return; }
+            if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
             answeredIndex = -1; chosen = -1;
-            renderQuestion(d, false);
+            app.querySelectorAll(".ans-btn").forEach(function (b) { b.disabled = false; b.classList.remove("picked"); });
             var hint2 = document.getElementById("qHint");
             if (hint2) hint2.textContent = err.message || "提交失敗，請再試。";
           });
         }
 
-        function showFeedback(d, r) {
+        function showFeedback(d, r, clickedAt) {
           renderFeedback({
             total: d.total, index: d.index, spq: d.spq, q: d.q, options: d.options,
             correct: r.answer,
-            feedbackEndsAt: (r.next && r.next.startedAt) || new Date(nowMs() + FEEDBACK_MS).toISOString(),
+            /* 節奏與 AI 戰一致：下一題於「按下後 2 秒」出現（以按下時間起算，而非伺服器回應時間） */
+            feedbackEndsAt: new Date(clickedAt + 2000).toISOString(),
             next: r.next || null,
             me: { option: chosen, correct: r.correct, points: r.points, score: r.score, streak: r.streak },
             board: lastBoard
           }, true);
-        }
-
-        /* ---------- 作答後即時回饋畫面（多人：等待伺服器結算時不再凍結） ----------
-           與 AI 戰相同節奏：點選即切換至回饋畫面（算分與對錯待伺服器回應後揭曉），
-           使「點擊 → 下一題」的體感與 AI 戰一致（~2 秒）。 */
-        function renderPendingFeedback(d, opt, remainingMs) {
-          stopTimerLoop();
-          pendingAnswerIndex = d.index;
-          lastRenderKey = "pend:" + d.index;
-          var opts = optBtns(d.options || [], true, opt, -1);
-          /* 計時凍結於按下瞬間：與送出給伺服器計分的 remainingMs 完全一致 */
-          var totalMs = Math.max(1, (d.spq || 5) * 1000);
-          var remain = Math.max(0, Math.min(remainingMs || 0, totalMs));
-          var pct = remain / totalMs;
-          var mult = Math.min(1 + 0.1 * Math.max(0, (d.me && d.me.streak) || 0), 2);
-          var pot = Math.round((400 + 600 * pct) * mult);
-          var lowMs = Math.min(3000, totalMs * 0.3);
-          var low = remain <= lowMs;
-          var stageHtml =
-            '<div class="stage-hud">' +
-              '<div class="hud-left">' +
-                '<span class="q-pill">第 ' + (d.index + 1) + " / " + d.total + " 題</span>" +
-                '<span class="score-pill">總分 <strong>' + (d.me ? d.me.score : 0) + "</strong></span>" +
-                (d.me ? streakChip(d.me.streak) : "") +
-              "</div>" +
-              '<button type="button" class="leave" id="quitMatchBtn">退出</button>' +
-            "</div>" +
-            progHtml(d.total, d.index + 1) +
-            '<div class="q-card">' +
-              '<div class="q-timer-row">' +
-                '<div class="timer-track" aria-hidden="true"><div class="timer-fill' + (low ? " low" : "") + '" style="transform:scaleX(' + pct.toFixed(4) + ')"></div></div>' +
-                '<span class="pot-pts">可得 ' + pot + ' 分</span>' +
-                '<span class="t-num' + (low ? " low" : "") + '">' + Math.ceil(remain / 1000) + "s</span>" +
-              "</div>" +
-              '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
-              '<div class="verdict-row"><span class="vchip pending">已提交…</span></div>' +
-              '<div class="answers">' + opts + "</div>" +
-              '<div class="q-foot"><span>已用 ' + ((totalMs - remain) / 1000).toFixed(1) + " 秒</span></div>" +
-            "</div>";
-          mountStage(stageHtml, d.board, d.total, null);
-          var qbtn = document.getElementById("quitMatchBtn");
-          if (qbtn) qbtn.addEventListener("click", function () {
-            if (window.confirm("確定退出目前對戰？")) leaveMatch();
-          });
         }
 
         /* ---------- 作答／逾時結果揭示 ---------- */
@@ -1687,7 +1635,6 @@
           }
           stopTimerLoop();
           stopFeedbackTimers();
-          pendingAnswerIndex = -1;
           lastRenderKey = key;
           lastQIndex = Math.max(lastQIndex, d.index);
 
@@ -1698,13 +1645,6 @@
             ? '<span class="vchip good">✓ 答對 +' + d.me.points + "</span>"
             : (d.timeout ? '<span class="vchip bad">✗ 時間到</span>' : '<span class="vchip bad">✗ 答錯</span>');
           var wait = Math.max(80, Date.parse(d.feedbackEndsAt) - nowMs());
-
-          /* 計時條凍結於按下瞬間（與送出計分的 remainingMs 一致）；逾時未按 → 凍結在 0 */
-          var totalMs = Math.max(1, (d.spq || 5) * 1000);
-          var prMs = Math.max(0, Math.min(pressRemainingMs, totalMs));
-          var pct = pressRemainingMs >= 0 ? prMs / totalMs : 0;
-          var low = pct <= Math.min(0.6, 3000 / totalMs);
-          var potTxt = "得 " + (d.me ? d.me.points : 0) + " 分";
 
           var stageHtml =
             '<div class="stage-hud">' +
@@ -1717,11 +1657,6 @@
             "</div>" +
             progHtml(d.total, d.index + 1) +
             '<div class="q-card">' +
-              '<div class="q-timer-row">' +
-                '<div class="timer-track" aria-hidden="true"><div class="timer-fill' + (low ? " low" : "") + '" style="transform:scaleX(' + pct.toFixed(4) + ')"></div></div>' +
-                '<span class="pot-pts">' + esc(potTxt) + "</span>" +
-                '<span class="t-num' + (low ? " low" : "") + '">' + Math.ceil(prMs / 1000) + "s</span>" +
-              "</div>" +
               '<h2 class="q-text" data-view-focus tabindex="-1">' + esc(d.q) + "</h2>" +
               '<div class="verdict-row">' + chip + '<div class="fb-track" aria-hidden="true"><div class="fb-fill" style="--fb-ms:' + wait + 'ms"></div></div></div>' +
               '<div class="answers">' + opts + "</div>" +
@@ -2051,7 +1986,6 @@
           if (d.now) serverOffset = Date.parse(d.now) - Date.now();
           if (d.status === "lobby") { renderWait(d); return; }
           if (d.status === "question") {
-            if (pendingAnswerIndex === d.index && lastRenderKey === "pend:" + d.index) return;
             /* 過期狀態防護：滯後的輪詢回應不得重繪已作答／已推進的舊題 */
             if (d.index < lastQIndex) return;
             renderQuestion(d, lastRenderKey !== "q:" + d.index); return;
