@@ -437,7 +437,12 @@ async function handleAnswer(req, res, body) {
   // 計分：base = 400 + 600 × 剩餘比例（即答 1000、最後一刻 400；窗開前 clamp 1）；
   //       grace 內 clamp 0 → 400 下限；連擊倍率乘於 base。接受窗內的答對必有分。
   const windowMs = game.time_limit * 1000;
-  const remaining = run.windowEnd - Date.now();
+  /* 計分以「按下瞬間」的剩餘時間為準：客戶端送出 remainingMs（按下時倒數剩餘），
+     伺服器核對正解、並把聲稱值夾在 [0, 時間窗]；缺值時退回伺服器時鐘。 */
+  const claimed = Number(body.remainingMs);
+  const remaining = Number.isFinite(claimed)
+    ? Math.max(0, Math.min(claimed, windowMs))
+    : Math.max(0, run.windowEnd - Date.now());
   const correct = option === q.c;
   const streak = run.streak; // 本題前已連對數（逾時已在行走中重設）
   let points = 0;

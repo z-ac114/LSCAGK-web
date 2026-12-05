@@ -1595,14 +1595,17 @@
             resolveAiHumanAnswer(d.index, opt, false, Date.now());
             return;
           }
-          var clickedAt = Date.now();
+          /* 按下瞬間的剩餘時間：計分以按下時間為準（伺服器仍核對正解） */
+          var rem = Date.parse(d.endsAt) - nowMs();
+          if (!isFinite(rem)) rem = (d.spq || 5) * 500;
+          var remainingMs = Math.max(0, Math.min(Math.round(rem), (d.spq || 5) * 1000));
           var hint = document.getElementById("qHint");
           if (hint) hint.textContent = "已提交…";
-          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt }).then(function (r) {
+          api("answer", "POST", { pin: pin, player: playerId, index: d.index, option: opt, remainingMs: remainingMs }).then(function (r) {
             if (r.already) { pollTick(); return; }
             if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
             flashVerdict(!!r.correct);
-            showFeedback(d, r, clickedAt);
+            showFeedback(d, r);
           }).catch(function (err) {
             if (err.status === 400 && /作答時間|時間已到|完成|切換/.test(err.message)) { pollTick(); return; }
             if (lastRenderKey !== "q:" + d.index) { pollTick(); return; }
@@ -1613,12 +1616,11 @@
           });
         }
 
-        function showFeedback(d, r, clickedAt) {
+        function showFeedback(d, r) {
           renderFeedback({
             total: d.total, index: d.index, spq: d.spq, q: d.q, options: d.options,
             correct: r.answer,
-            /* 節奏與 AI 戰一致：下一題於「按下後 2 秒」出現（以按下時間起算，而非伺服器回應時間） */
-            feedbackEndsAt: new Date(clickedAt + 2000).toISOString(),
+            feedbackEndsAt: (r.next && r.next.startedAt) || new Date(nowMs() + FEEDBACK_MS).toISOString(),
             next: r.next || null,
             me: { option: chosen, correct: r.correct, points: r.points, score: r.score, streak: r.streak },
             board: lastBoard
